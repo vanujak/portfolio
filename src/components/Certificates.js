@@ -6,6 +6,16 @@ export default function Certificates() {
   const certificates = [
     {
       type: "Certification",
+      title: "GitHub Copilot",
+      issuer: "GitHub",
+      date: "2026",
+      credentialId: "GH-300",
+      verifyLink: "https://learn.microsoft.com/api/credentials/share/en-gb/vanujak/9F285ED1EFAE223A?sharingId=3D923969759821A0",
+      logoImage: "/certificates/github-copilot.svg",
+      category: "AI & Developer Tools",
+    },
+    {
+      type: "Certification",
       title: "AWS Certified Cloud Practitioner",
       issuer: "Amazon Web Services Training and Certification",
       date: "2026",
@@ -60,12 +70,12 @@ export default function Certificates() {
             Certifications & Courses
           </h2>
           <p className="text-zinc-600 dark:text-zinc-400 mt-2 text-sm sm:text-base">
-            Verified cloud certifications and specialized software engineering
+            Verified industry certifications and specialized software engineering
             courses I have completed.
           </p>
         </div>
 
-        {/* Unified 2x2 Grid */}
+        {/* Certificates Grid */}
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3.5 sm:gap-5">
           {certificates.map((cert) => (
             <div
@@ -129,27 +139,29 @@ export default function Certificates() {
                 >
                   ID: {cert.credentialId}
                 </span>
-                <a
-                  href={cert.verifyLink}
-                  target="_blank"
-                  rel="noopener noreferrer"
-                  className="shrink-0 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:opacity-80 transition-opacity inline-flex items-center gap-1 py-0.5 cursor-pointer"
-                >
-                  Verify
-                  <svg
-                    className="w-3.5 h-3.5"
-                    fill="none"
-                    stroke="currentColor"
-                    strokeWidth={2.5}
-                    viewBox="0 0 24 24"
+                {cert.verifyLink && (
+                  <a
+                    href={cert.verifyLink}
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="shrink-0 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:opacity-80 transition-opacity inline-flex items-center gap-1 py-0.5 cursor-pointer"
                   >
-                    <path
-                      strokeLinecap="round"
-                      strokeLinejoin="round"
-                      d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"
-                    />
-                  </svg>
-                </a>
+                    Verify
+                    <svg
+                      className="w-3.5 h-3.5"
+                      fill="none"
+                      stroke="currentColor"
+                      strokeWidth={2.5}
+                      viewBox="0 0 24 24"
+                    >
+                      <path
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                        d="M13.5 6H5.25A2.25 2.25 0 003 8.25v10.5A2.25 2.25 0 005.25 21h10.5A2.25 2.25 0 0018 18.75V10.5m-10.5 6L21 3m0 0h-5.25M21 3v5.25"
+                      />
+                    </svg>
+                  </a>
+                )}
               </div>
             </div>
           ))}
