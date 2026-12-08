@@ -109,10 +109,10 @@ export default function Contact() {
                       Email
                     </div>
                     <a
-                      href="mailto:vanujakofficial@gmail.com"
+                      href="mailto:hello@vanuja.com"
                       className="text-sm font-semibold text-zinc-700 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 transition-colors"
                     >
-                      vanujakofficial@gmail.com
+                      hello@vanuja.com
                     </a>
                   </div>
                 </div>
@@ -265,7 +265,7 @@ export default function Contact() {
               {status === "error" && (
                 <p className="text-sm font-medium text-rose-600 dark:text-rose-400 text-center animate-fade-in">
                   Something went wrong. Please try again or email
-                  vanujakofficial@gmail.com directly.
+                  hello@vanuja.com directly.
                 </p>
               )}
             </form>

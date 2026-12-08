@@ -84,7 +84,7 @@ export default function Hero() {
         "3. SayIDo   - Mobile Vendor Directory (React Native, Expo, GraphQL)";
     } else if (cleanCmd === "contact") {
       reply =
-        "Email    : vanujakofficial@gmail.com\n" +
+        "Email    : hello@vanuja.com\n" +
         "Telegram : t.me/vanujak (@vanujak)\n" +
         "Discord  : vanujak";
     } else if (cleanCmd === "secret") {
