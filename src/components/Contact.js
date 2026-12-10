@@ -1,6 +1,7 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { sileo } from "sileo";
 
 export default function Contact() {
   const socialLinks = {
@@ -17,8 +18,7 @@ export default function Contact() {
     message: "",
     website: "",
   });
-  const [status, setStatus] = useState(null);
-  const [errorMessage, setErrorMessage] = useState("");
+  const [isSending, setIsSending] = useState(false);
   const formLoadedAtRef = useRef(0);
 
   useEffect(() => {
@@ -27,11 +27,12 @@ export default function Contact() {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
-    setStatus("sending");
-    setErrorMessage("");
+    if (isSending) return;
+    setIsSending(true);
 
-    try {
-      const apiEndpoint = process.env.NEXT_PUBLIC_API_URL || "/api/contact";
+    const apiEndpoint = process.env.NEXT_PUBLIC_API_URL || "/api/contact";
+
+    const sendMessageRequest = async () => {
       const res = await fetch(apiEndpoint, {
         method: "POST",
         headers: {
@@ -43,32 +44,67 @@ export default function Contact() {
         }),
       });
 
-      if (res.ok) {
-        setStatus("success");
-        setFormState({ name: "", email: "", message: "", website: "" });
-        formLoadedAtRef.current = Date.now();
-      } else {
+      if (!res.ok) {
         const errData = await res.json().catch(() => ({}));
-        const serverError = errData.error || res.statusText;
-        console.error("Form submission failed:", serverError);
-
-        if (res.status === 429) {
-          setStatus("rate_limited");
-          setErrorMessage(
-            errData.error ||
-              "Too many messages sent. Please wait a few minutes before trying again.",
-          );
-        } else {
-          setStatus("error");
-          setErrorMessage(
-            res.status === 400 && errData.error ? errData.error : "",
-          );
-        }
+        const err = new Error(errData.error || res.statusText);
+        err.status = res.status;
+        console.error("Form submission failed:", err.message);
+        throw err;
       }
+
+      return res.json().catch(() => ({ success: true }));
+    };
+
+    try {
+      await sileo.promise(sendMessageRequest, {
+        loading: {
+          title: "Sending message",
+          description: "Delivering your message to Vanuja...",
+        },
+        success: {
+          title: "Message sent",
+          description: "Thanks for reaching out! I'll get back to you soon.",
+        },
+        error: (err) => {
+          if (err?.status === 429) {
+            return {
+              title: "Too many messages",
+              description:
+                err.message ||
+                "Please wait a few minutes before sending another message.",
+            };
+          }
+          if (err?.status === 400) {
+            return {
+              title: "Check your details",
+              description:
+                err.message ||
+                "Please review your name, email, and message and try again.",
+            };
+          }
+          return {
+            title: "Couldn't send message",
+            description: "Something went wrong. You can email me directly instead.",
+            duration: 7500,
+            autopilot: { expand: 150, collapse: 6500 },
+            button: {
+              title: "Email hello@vanuja.com",
+              onClick: () => {
+                window.location.href = "mailto:hello@vanuja.com";
+              },
+            },
+          };
+        },
+      });
+
+      setFormState({ name: "", email: "", message: "", website: "" });
+      formLoadedAtRef.current = Date.now();
     } catch (error) {
-      console.error("Form submission network error:", error);
-      setStatus("error");
-      setErrorMessage("");
+      if (!error?.status) {
+        console.error("Form submission network error:", error);
+      }
+    } finally {
+      setIsSending(false);
     }
   };
 
@@ -295,36 +331,11 @@ export default function Contact() {
 
               <button
                 type="submit"
-                disabled={status === "sending"}
-                className="w-full inline-flex items-center justify-center px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 transition-all shadow-md disabled:opacity-50"
+                disabled={isSending}
+                className="w-full inline-flex items-center justify-center px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 transition-all shadow-md disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
               >
-                {status === "sending" ? "Sending..." : "Send Message"}
+                {isSending ? "Sending..." : "Send Message"}
               </button>
-
-              {status === "success" && (
-                <p className="text-sm font-medium text-emerald-600 dark:text-emerald-400 text-center animate-fade-in">
-                  Thank you! Your message has been sent successfully.
-                </p>
-              )}
-
-              {status === "rate_limited" && (
-                <p
-                  role="alert"
-                  className="text-sm font-medium text-amber-600 dark:text-amber-400 text-center animate-fade-in"
-                >
-                  {errorMessage}
-                </p>
-              )}
-
-              {status === "error" && (
-                <p
-                  role="alert"
-                  className="text-sm font-medium text-rose-600 dark:text-rose-400 text-center animate-fade-in"
-                >
-                  {errorMessage ||
-                    "Something went wrong. Please try again or email hello@vanuja.com directly."}
-                </p>
-              )}
             </form>
           </div>
 
