@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useState, useEffect, useRef } from "react";
 
 export default function Contact() {
   const socialLinks = {
@@ -15,12 +15,20 @@ export default function Contact() {
     name: "",
     email: "",
     message: "",
+    website: "",
   });
   const [status, setStatus] = useState(null);
+  const [errorMessage, setErrorMessage] = useState("");
+  const formLoadedAtRef = useRef(0);
+
+  useEffect(() => {
+    formLoadedAtRef.current = Date.now();
+  }, []);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
     setStatus("sending");
+    setErrorMessage("");
 
     try {
       const apiEndpoint = process.env.NEXT_PUBLIC_API_URL || "/api/contact";
@@ -29,23 +37,38 @@ export default function Contact() {
         headers: {
           "Content-Type": "application/json",
         },
-        body: JSON.stringify(formState),
+        body: JSON.stringify({
+          ...formState,
+          formLoadedAt: formLoadedAtRef.current,
+        }),
       });
 
       if (res.ok) {
         setStatus("success");
-        setFormState({ name: "", email: "", message: "" });
+        setFormState({ name: "", email: "", message: "", website: "" });
+        formLoadedAtRef.current = Date.now();
       } else {
         const errData = await res.json().catch(() => ({}));
-        console.error(
-          "Form submission failed:",
-          errData.error || res.statusText,
-        );
-        setStatus("error");
+        const serverError = errData.error || res.statusText;
+        console.error("Form submission failed:", serverError);
+
+        if (res.status === 429) {
+          setStatus("rate_limited");
+          setErrorMessage(
+            errData.error ||
+              "Too many messages sent. Please wait a few minutes before trying again.",
+          );
+        } else {
+          setStatus("error");
+          setErrorMessage(
+            res.status === 400 && errData.error ? errData.error : "",
+          );
+        }
       }
     } catch (error) {
       console.error("Form submission network error:", error);
       setStatus("error");
+      setErrorMessage("");
     }
   };
 
@@ -64,7 +87,7 @@ export default function Contact() {
             Get In Touch
           </span>
           <h2 className="text-2xl sm:text-4xl font-bold text-zinc-900 dark:text-zinc-50 mt-1.5">
-            Let's Start a Conversation
+            Let&apos;s Start a Conversation
           </h2>
           <p className="text-zinc-600 dark:text-zinc-400 mt-2 text-sm sm:text-base">
             Have a project in mind, want to collaborate, or just say hello? Drop
@@ -189,8 +212,25 @@ export default function Contact() {
           <div className="lg:col-span-7 lg:row-span-2">
             <form
               onSubmit={handleSubmit}
-              className="bg-background-secondary border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-4 sm:p-6 space-y-3.5 sm:space-y-4"
+              className="relative bg-background-secondary border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-4 sm:p-6 space-y-3.5 sm:space-y-4"
             >
+              {/* Hidden honeypot field for automated spam bots */}
+              <div
+                className="absolute -left-[9999px] h-0 w-0 overflow-hidden opacity-0 pointer-events-none"
+                aria-hidden="true"
+              >
+                <label htmlFor="website">Website</label>
+                <input
+                  type="text"
+                  name="website"
+                  id="website"
+                  tabIndex={-1}
+                  autoComplete="off"
+                  value={formState.website}
+                  onChange={handleChange}
+                />
+              </div>
+
               <div>
                 <label
                   htmlFor="name"
@@ -203,6 +243,8 @@ export default function Contact() {
                   name="name"
                   id="name"
                   required
+                  minLength={2}
+                  maxLength={100}
                   value={formState.name}
                   onChange={handleChange}
                   placeholder="John Doe"
@@ -222,6 +264,7 @@ export default function Contact() {
                   name="email"
                   id="email"
                   required
+                  maxLength={254}
                   value={formState.email}
                   onChange={handleChange}
                   placeholder="john@example.com"
@@ -240,6 +283,8 @@ export default function Contact() {
                   name="message"
                   id="message"
                   required
+                  minLength={10}
+                  maxLength={2000}
                   rows={4}
                   value={formState.message}
                   onChange={handleChange}
@@ -262,10 +307,22 @@ export default function Contact() {
                 </p>
               )}
 
+              {status === "rate_limited" && (
+                <p
+                  role="alert"
+                  className="text-sm font-medium text-amber-600 dark:text-amber-400 text-center animate-fade-in"
+                >
+                  {errorMessage}
+                </p>
+              )}
+
               {status === "error" && (
-                <p className="text-sm font-medium text-rose-600 dark:text-rose-400 text-center animate-fade-in">
-                  Something went wrong. Please try again or email
-                  hello@vanuja.com directly.
+                <p
+                  role="alert"
+                  className="text-sm font-medium text-rose-600 dark:text-rose-400 text-center animate-fade-in"
+                >
+                  {errorMessage ||
+                    "Something went wrong. Please try again or email hello@vanuja.com directly."}
                 </p>
               )}
             </form>
