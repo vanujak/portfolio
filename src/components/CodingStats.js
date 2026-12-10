@@ -61,6 +61,7 @@ export default function CodingStats({
   const [githubData, setGithubData] = useState(githubBuildData);
   const [hoveredDay, setHoveredDay] = useState(null);
   const [leetcodeData, setLeetcodeData] = useState(leetcodeBuildData);
+  const [activePlatform, setActivePlatform] = useState("github");
 
   useEffect(() => {
     let isMounted = true;
@@ -229,10 +230,76 @@ export default function CodingStats({
           </p>
         </div>
 
+        {/* Mobile / Tablet Platform Switcher (< lg only) */}
+        <div
+          role="tablist"
+          aria-label="Coding platforms"
+          className="grid grid-cols-2 lg:hidden gap-1.5 p-1 mb-4 max-w-sm mx-auto rounded-xl bg-background-secondary/80 border border-zinc-200/70 dark:border-zinc-800/70"
+        >
+          <button
+            type="button"
+            role="tab"
+            id="tab-github"
+            aria-selected={activePlatform === "github"}
+            aria-controls="panel-github"
+            onClick={() => setActivePlatform("github")}
+            className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer ${
+              activePlatform === "github"
+                ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border border-zinc-200/80 dark:border-zinc-700/80 shadow-xs"
+                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 border border-transparent"
+            }`}
+          >
+            <svg className="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+              <path
+                fillRule="evenodd"
+                clipRule="evenodd"
+                d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.464-1.11-1.464-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.646.35-1.086.636-1.336-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.579.688.481C19.137 20.162 22 16.418 22 12c0-5.523-4.477-10-10-10z"
+              />
+            </svg>
+            <span>GitHub</span>
+          </button>
+
+          <button
+            type="button"
+            role="tab"
+            id="tab-leetcode"
+            aria-selected={activePlatform === "leetcode"}
+            aria-controls="panel-leetcode"
+            onClick={() => setActivePlatform("leetcode")}
+            className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer ${
+              activePlatform === "leetcode"
+                ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border border-zinc-200/80 dark:border-zinc-700/80 shadow-xs"
+                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 border border-transparent"
+            }`}
+          >
+            <svg
+              className="w-3.5 h-3.5 shrink-0 text-amber-500"
+              fill="none"
+              stroke="currentColor"
+              strokeWidth={2.2}
+              viewBox="0 0 24 24"
+            >
+              <path
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                d="M17.25 6.75L22.5 12l-5.25 5.25m-10.5 0L1.5 12l5.25-5.25m7.5-3l-4.5 16.5"
+              />
+            </svg>
+            <span>LeetCode</span>
+          </button>
+        </div>
+
         {/* Dashboard Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
           {/* NATIVE GITHUB CARD (Compact same-height redesign) */}
-          <div className="flex flex-col bg-background-secondary/50 border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-4 sm:p-6 hover:border-indigo-500/40 dark:hover:border-indigo-400/40 transition-colors duration-200 justify-between">
+          <div
+            id="panel-github"
+            role="tabpanel"
+            aria-labelledby="tab-github"
+            className={`${
+              activePlatform === "github" ? "flex" : "hidden lg:flex"
+            } flex-col bg-background-secondary/50 border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-4 sm:p-6 hover:border-indigo-500/40 dark:hover:border-indigo-400/40 transition-colors duration-200 justify-between`}
+          >
             <div>
               {/* Unified Header: Identity + Repo Count */}
               <div className="flex items-center gap-2.5 border-b border-zinc-200/50 dark:border-zinc-800/50 pb-3 mb-3.5 min-w-0">
@@ -461,7 +528,14 @@ export default function CodingStats({
           </div>
 
           {/* NATIVE LEETCODE CARD (Symmetric same-height redesign) */}
-          <div className="flex flex-col bg-background-secondary/50 border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-4 sm:p-6 hover:border-indigo-500/40 dark:hover:border-indigo-400/40 transition-colors duration-200 justify-between">
+          <div
+            id="panel-leetcode"
+            role="tabpanel"
+            aria-labelledby="tab-leetcode"
+            className={`${
+              activePlatform === "leetcode" ? "flex" : "hidden lg:flex"
+            } flex-col bg-background-secondary/50 border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-4 sm:p-6 hover:border-indigo-500/40 dark:hover:border-indigo-400/40 transition-colors duration-200 justify-between`}
+          >
             <div>
               {/* Unified Header: Icon Badge + Identity */}
               <div className="flex items-center gap-2.5 border-b border-zinc-200/50 dark:border-zinc-800/50 pb-3 mb-3.5 min-w-0">
