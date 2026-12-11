@@ -1,5 +1,8 @@
 const GITHUB_USERNAME = process.env.GITHUB_USERNAME || "vanujak";
-const REVALIDATE_SECONDS = 3600; // 1 hour
+const PORTFOLIO_REPO = process.env.GITHUB_PORTFOLIO_REPO || "portfolio";
+const REVALIDATE_SECONDS = 300; // 5 minutes for SSR/ISR snapshot
+const GRAPHQL_LIVE_TTL_MS = 30_000; // 30s burst cache when GITHUB_TOKEN is configured (5,000 req/hr quota)
+const REST_LIVE_TTL_MS = 180_000; // 3m cache for tokenless REST (caps at <=40 of 60 req/hr quota)
 const REQUEST_TIMEOUT_MS = 8000;
 
 const LANGUAGE_COLORS = {
@@ -45,68 +48,116 @@ export const GITHUB_FALLBACK_DATA = {
   location: "Ratnapura, Sri Lanka",
   avatarUrl: `https://github.com/${GITHUB_USERNAME}.png`,
   profileUrl: `https://github.com/${GITHUB_USERNAME}`,
-  publicRepos: 21,
+  publicRepos: 24,
   followers: 0,
   stars: 0,
   totalContributions: 0,
   currentStreak: 0,
   longestStreak: 0,
-  languages: ["Java", "JavaScript", "Python"],
+  languages: ["JavaScript", "TypeScript", "HCL", "C++"],
   languageBreakdown: [
-    { name: "Java", percentage: 40, color: LANGUAGE_COLORS.Java },
-    { name: "JavaScript", percentage: 35, color: LANGUAGE_COLORS.JavaScript },
-    { name: "Python", percentage: 25, color: LANGUAGE_COLORS.Python },
+    { name: "JavaScript", percentage: 52.6, color: LANGUAGE_COLORS.JavaScript },
+    { name: "TypeScript", percentage: 21.1, color: LANGUAGE_COLORS.TypeScript },
+    { name: "HCL", percentage: 10.5, color: LANGUAGE_COLORS.HCL },
+    { name: "C++", percentage: 5.3, color: LANGUAGE_COLORS["C++"] },
   ],
   recentRepos: [],
   contributions: [],
+  portfolioLastUpdated: null,
 };
+
+const liveCache = new Map();
+const lastGoodCache = new Map();
+const inFlight = new Map();
 
 /**
  * Computes total contributions, current streak, and longest streak from daily contribution records.
- * Filters out future dates so currentStreak does not falsely reset to 0.
- * If today has 0 contributions so far, checks from yesterday so an active streak remains intact.
+ * - Drops padded 0-count future calendar cells while preserving `date > todayUtc` when `count > 0`
+ *   (so commits made after midnight in UTC+ timezones like Sri Lanka UTC+05:30 are never stripped).
+ * - Verifies exact 86,400s calendar-day adjacency so sparse/gapped date arrays cannot inflate streaks.
+ * - Preserves an active streak if today has 0 contributions so far (checks from yesterday).
  */
 function computeContributionStats(rawDays, officialTotal = null) {
   const todayUtc = new Date().toISOString().slice(0, 10);
+  const dayMap = new Map();
 
-  const validDays = rawDays
-    .filter((d) => d && typeof d.date === "string" && d.date <= todayUtc)
-    .map((d) => ({
-      date: d.date,
-      count: Number(d.count) || 0,
-      level: typeof d.level === "number" ? d.level : 0,
-    }))
-    .sort((a, b) => a.date.localeCompare(b.date));
+  for (const d of rawDays || []) {
+    if (
+      !d ||
+      typeof d.date !== "string" ||
+      !/^\d{4}-\d{2}-\d{2}$/.test(d.date)
+    ) {
+      continue;
+    }
+
+    const count = Number(d.count) || 0;
+    const level = typeof d.level === "number" ? d.level : count > 0 ? 1 : 0;
+
+    // Exclude padded empty future days in the trailing calendar week,
+    // but keep real non-zero activity already bucketed into local "today" in UTC+ timezones.
+    if (d.date > todayUtc && count <= 0) {
+      continue;
+    }
+
+    const existing = dayMap.get(d.date);
+    if (!existing || count > existing.count) {
+      dayMap.set(d.date, { date: d.date, count, level });
+    }
+  }
+
+  const validDays = Array.from(dayMap.values()).sort((a, b) =>
+    a.date.localeCompare(b.date),
+  );
+
+  const dayMs = 86400000;
+  const toDayIndex = (dateStr) =>
+    Math.floor(Date.parse(`${dateStr}T00:00:00Z`) / dayMs);
 
   let computedTotal = 0;
-  let longestStreak = 0;
-  let runningStreak = 0;
+  const activeDates = [];
 
   for (const day of validDays) {
     computedTotal += day.count;
     if (day.count > 0) {
-      runningStreak += 1;
-      if (runningStreak > longestStreak) {
-        longestStreak = runningStreak;
-      }
-    } else {
-      runningStreak = 0;
+      activeDates.push(day.date);
     }
   }
 
-  let currentStreak = 0;
-  let idx = validDays.length - 1;
+  let longestStreak = 0;
+  let runningStreak = 0;
 
-  // If today has 0 contributions so far, don't break the streak prematurely — start from yesterday
-  if (idx >= 0 && validDays[idx].date === todayUtc && validDays[idx].count === 0) {
-    idx -= 1;
+  for (let i = 0; i < activeDates.length; i += 1) {
+    if (
+      i > 0 &&
+      toDayIndex(activeDates[i]) - toDayIndex(activeDates[i - 1]) === 1
+    ) {
+      runningStreak += 1;
+    } else {
+      runningStreak = 1;
+    }
+    if (runningStreak > longestStreak) {
+      longestStreak = runningStreak;
+    }
   }
 
-  for (; idx >= 0; idx -= 1) {
-    if (validDays[idx].count > 0) {
-      currentStreak += 1;
-    } else {
-      break;
+  const referenceLatestDate =
+    validDays.length > 0 && validDays[validDays.length - 1].date > todayUtc
+      ? validDays[validDays.length - 1].date
+      : todayUtc;
+  const refIdx = toDayIndex(referenceLatestDate);
+  let currentStreak = 0;
+
+  if (activeDates.length > 0) {
+    const lastActiveIdx = toDayIndex(activeDates[activeDates.length - 1]);
+    if (refIdx - lastActiveIdx <= 1) {
+      currentStreak = 1;
+      for (let i = activeDates.length - 1; i > 0; i -= 1) {
+        if (toDayIndex(activeDates[i]) - toDayIndex(activeDates[i - 1]) === 1) {
+          currentStreak += 1;
+        } else {
+          break;
+        }
+      }
     }
   }
 
@@ -121,9 +172,10 @@ function computeContributionStats(rawDays, officialTotal = null) {
 
 /**
  * Primary path: Official GitHub GraphQL API (requires GITHUB_TOKEN env var).
- * Fetches profile, byte-weighted languages, repos, and official contribution calendar in 1 call.
+ * Fetches profile, byte-weighted languages, non-fork repos sorted by latest push,
+ * and official contribution calendar in 1 call.
  */
-async function fetchViaGraphQL(username, token) {
+async function fetchViaGraphQL(username, token, { fresh = false } = {}) {
   const query = `
     query ($username: String!) {
       user(login: $username) {
@@ -141,7 +193,7 @@ async function fetchViaGraphQL(username, token) {
           ownerAffiliations: OWNER
           isFork: false
           privacy: PUBLIC
-          orderBy: { field: UPDATED_AT, direction: DESC }
+          orderBy: { field: PUSHED_AT, direction: DESC }
         ) {
           totalCount
           nodes {
@@ -150,6 +202,7 @@ async function fetchViaGraphQL(username, token) {
             url
             stargazerCount
             forkCount
+            pushedAt
             updatedAt
             primaryLanguage {
               name
@@ -182,6 +235,13 @@ async function fetchViaGraphQL(username, token) {
     }
   `;
 
+  const cacheOpts = fresh
+    ? { cache: "no-store" }
+    : {
+        cache: "force-cache",
+        next: { revalidate: REVALIDATE_SECONDS, tags: ["github-stats"] },
+      };
+
   const res = await fetch("https://api.github.com/graphql", {
     method: "POST",
     headers: {
@@ -190,9 +250,8 @@ async function fetchViaGraphQL(username, token) {
       "User-Agent": "vanujak-portfolio",
     },
     body: JSON.stringify({ query, variables: { username } }),
-    cache: "force-cache",
-    next: { revalidate: REVALIDATE_SECONDS },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    ...cacheOpts,
   });
 
   if (!res.ok) {
@@ -201,13 +260,18 @@ async function fetchViaGraphQL(username, token) {
 
   const json = await res.json();
   if (json.errors?.length || !json.data?.user) {
-    throw new Error(json.errors?.[0]?.message || "GitHub GraphQL returned no user");
+    throw new Error(
+      json.errors?.[0]?.message || "GitHub GraphQL returned no user",
+    );
   }
 
   const user = json.data.user;
   const repos = user.repositories?.nodes || [];
 
-  const stars = repos.reduce((sum, repo) => sum + (repo.stargazerCount || 0), 0);
+  const stars = repos.reduce(
+    (sum, repo) => sum + (repo.stargazerCount || 0),
+    0,
+  );
 
   // Byte-weighted language breakdown across non-fork owned repos
   const langBytes = {};
@@ -236,7 +300,9 @@ async function fetchViaGraphQL(username, token) {
     .map((lang) => ({
       name: lang.name,
       percentage:
-        totalBytes > 0 ? Number(((lang.bytes / totalBytes) * 100).toFixed(1)) : 0,
+        totalBytes > 0
+          ? Number(((lang.bytes / totalBytes) * 100).toFixed(1))
+          : 0,
       color: lang.color,
     }));
 
@@ -266,8 +332,17 @@ async function fetchViaGraphQL(username, token) {
       repo.primaryLanguage?.color ||
       LANGUAGE_COLORS[repo.primaryLanguage?.name] ||
       "#6366f1",
-    updatedAt: repo.updatedAt,
+    updatedAt: repo.pushedAt || repo.updatedAt,
   }));
+
+  const portfolioRepo = repos.find(
+    (r) => r.name?.toLowerCase() === PORTFOLIO_REPO.toLowerCase(),
+  );
+  const portfolioLastUpdated =
+    portfolioRepo?.pushedAt ||
+    portfolioRepo?.updatedAt ||
+    repos[0]?.pushedAt ||
+    null;
 
   return {
     isLive: true,
@@ -287,7 +362,7 @@ async function fetchViaGraphQL(username, token) {
     longestStreak: activity.longestStreak,
     languages:
       languageBreakdown.length > 0
-        ? languageBreakdown.slice(0, 3).map((l) => l.name)
+        ? languageBreakdown.slice(0, 4).map((l) => l.name)
         : GITHUB_FALLBACK_DATA.languages,
     languageBreakdown:
       languageBreakdown.length > 0
@@ -295,66 +370,96 @@ async function fetchViaGraphQL(username, token) {
         : GITHUB_FALLBACK_DATA.languageBreakdown,
     recentRepos,
     contributions: activity.contributions,
+    portfolioLastUpdated,
   };
 }
 
 /**
  * Fallback path (no token required): Server-side GitHub REST API + rolling last-year contributions API.
- * Runs exclusively on the Next.js server with 1-hour ISR caching so visitors never hit GitHub rate limits.
+ * Sorts repositories by `pushed` so latest code commits reflect accurately, and guards against
+ * partial failures (e.g. REST rate limit or third-party contributions timeout) poisoning the cache.
  */
-async function fetchViaRestFallback(username) {
+async function fetchViaRestFallback(
+  username,
+  { fresh = false, previousGood = null } = {},
+) {
   const restHeaders = {
     Accept: "application/vnd.github+json",
     "X-GitHub-Api-Version": "2022-11-28",
     "User-Agent": "vanujak-portfolio",
   };
 
+  const cacheOpts = fresh
+    ? { cache: "no-store" }
+    : {
+        cache: "force-cache",
+        next: { revalidate: REVALIDATE_SECONDS, tags: ["github-stats"] },
+      };
+
   const fetchOpts = {
     headers: restHeaders,
-    next: { revalidate: REVALIDATE_SECONDS },
     signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+    ...cacheOpts,
   };
 
+  const encodedUser = encodeURIComponent(username);
   const [profileRes, reposRes, contribRes] = await Promise.allSettled([
-    fetch(`https://api.github.com/users/${username}`, fetchOpts),
+    fetch(`https://api.github.com/users/${encodedUser}`, fetchOpts),
     fetch(
-      `https://api.github.com/users/${username}/repos?per_page=100&type=owner&sort=updated`,
+      `https://api.github.com/users/${encodedUser}/repos?per_page=100&type=owner&sort=pushed&direction=desc`,
       fetchOpts,
     ),
     fetch(
-      `https://github-contributions-api.jogruber.de/v4/${username}?y=last`,
+      `https://github-contributions-api.jogruber.de/v4/${encodedUser}?y=last`,
       {
-        next: { revalidate: REVALIDATE_SECONDS },
         signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        ...cacheOpts,
       },
     ),
   ]);
 
   let profile = null;
   if (profileRes.status === "fulfilled" && profileRes.value.ok) {
-    profile = await profileRes.value.json();
+    const parsedProfile = await profileRes.value.json();
+    if (parsedProfile && typeof parsedProfile.login === "string") {
+      profile = parsedProfile;
+    }
   }
+  const hasProfile = Boolean(profile);
 
+  let rawAllRepos = [];
   let repos = [];
+  let hasRepos = false;
   if (reposRes.status === "fulfilled" && reposRes.value.ok) {
     const rawRepos = await reposRes.value.json();
     if (Array.isArray(rawRepos)) {
-      // Exclude forks so languages & stars reflect original work
-      repos = rawRepos.filter((r) => !r.fork);
+      hasRepos = true;
+      rawAllRepos = rawRepos;
+      // Exclude forks and sort strictly by latest pushed_at timestamp
+      repos = rawRepos
+        .filter((r) => !r.fork)
+        .sort(
+          (a, b) =>
+            (Date.parse(b.pushed_at || b.updated_at || "") || 0) -
+            (Date.parse(a.pushed_at || a.updated_at || "") || 0),
+        );
     }
   }
 
   let activity = {
-    totalContributions: 0,
-    currentStreak: 0,
-    longestStreak: 0,
-    contributions: [],
+    totalContributions: previousGood?.totalContributions ?? 0,
+    currentStreak: previousGood?.currentStreak ?? 0,
+    longestStreak: previousGood?.longestStreak ?? 0,
+    contributions: previousGood?.contributions ?? [],
   };
   let hasActivity = false;
 
   if (contribRes.status === "fulfilled" && contribRes.value.ok) {
     const contribJson = await contribRes.value.json();
-    if (Array.isArray(contribJson?.contributions)) {
+    if (
+      Array.isArray(contribJson?.contributions) &&
+      contribJson.contributions.length > 0
+    ) {
       const officialTotal =
         typeof contribJson?.total?.lastYear === "number"
           ? contribJson.total.lastYear
@@ -367,14 +472,21 @@ async function fetchViaRestFallback(username) {
     }
   }
 
-  if (!profile && repos.length === 0 && !hasActivity) {
-    return GITHUB_FALLBACK_DATA;
+  if (!hasProfile && !hasRepos && !hasActivity) {
+    if (previousGood) {
+      return previousGood;
+    }
+    return {
+      ...GITHUB_FALLBACK_DATA,
+      username,
+      avatarUrl: `https://github.com/${username}.png`,
+      profileUrl: `https://github.com/${username}`,
+    };
   }
 
-  const stars = repos.reduce(
-    (sum, repo) => sum + (repo.stargazers_count || 0),
-    0,
-  );
+  const stars = hasRepos
+    ? repos.reduce((sum, repo) => sum + (repo.stargazers_count || 0), 0)
+    : (previousGood?.stars ?? 0);
 
   // Repo-count language breakdown (excluding forks)
   const langCount = {};
@@ -386,7 +498,7 @@ async function fetchViaRestFallback(username) {
     }
   }
 
-  const languageBreakdown = Object.entries(langCount)
+  const computedLanguageBreakdown = Object.entries(langCount)
     .sort((a, b) => b[1] - a[1])
     .slice(0, 5)
     .map(([name, count]) => ({
@@ -398,68 +510,154 @@ async function fetchViaRestFallback(username) {
       color: LANGUAGE_COLORS[name] || "#6366f1",
     }));
 
-  const recentRepos = repos.slice(0, 4).map((repo) => ({
-    name: repo.name,
-    description: repo.description || "",
-    url: repo.html_url,
-    stars: repo.stargazers_count || 0,
-    language: repo.language || null,
-    languageColor: LANGUAGE_COLORS[repo.language] || "#6366f1",
-    updatedAt: repo.updated_at,
-  }));
+  const languageBreakdown =
+    computedLanguageBreakdown.length > 0
+      ? computedLanguageBreakdown
+      : (previousGood?.languageBreakdown ??
+        GITHUB_FALLBACK_DATA.languageBreakdown);
+
+  const recentRepos = hasRepos
+    ? repos.slice(0, 4).map((repo) => ({
+        name: repo.name,
+        description: repo.description || "",
+        url: repo.html_url,
+        stars: repo.stargazers_count || 0,
+        language: repo.language || null,
+        languageColor: LANGUAGE_COLORS[repo.language] || "#6366f1",
+        updatedAt: repo.pushed_at || repo.updated_at,
+      }))
+    : (previousGood?.recentRepos ?? []);
+
+  const portfolioRepo = rawAllRepos.find(
+    (r) => r.name?.toLowerCase() === PORTFOLIO_REPO.toLowerCase(),
+  );
+  const portfolioLastUpdated =
+    portfolioRepo?.pushed_at ||
+    portfolioRepo?.updated_at ||
+    repos[0]?.pushed_at ||
+    previousGood?.portfolioLastUpdated ||
+    null;
+
+  // Never output `0 repos` if REST endpoints hit rate limit while contributions succeeded
+  const publicRepos =
+    typeof profile?.public_repos === "number"
+      ? profile.public_repos
+      : hasRepos
+        ? rawAllRepos.length
+        : (previousGood?.publicRepos ?? GITHUB_FALLBACK_DATA.publicRepos);
+
+  // Require BOTH contributions activity AND (profile or repos) before stamping `isLive: true`
+  // so half-failed responses are never cached on CDNs as complete data.
+  const isFullyLive = Boolean(hasActivity && (hasProfile || hasRepos));
 
   return {
-    isLive: Boolean(profile || hasActivity),
-    source: "rest",
+    isLive: isFullyLive,
+    source: isFullyLive ? "rest" : "rest-partial",
     fetchedAt: new Date().toISOString(),
     username: profile?.login || username,
-    name: profile?.name || GITHUB_FALLBACK_DATA.name,
-    bio: profile?.bio || GITHUB_FALLBACK_DATA.bio,
-    location: profile?.location || GITHUB_FALLBACK_DATA.location,
-    avatarUrl: profile?.avatar_url || GITHUB_FALLBACK_DATA.avatarUrl,
-    profileUrl: profile?.html_url || `https://github.com/${username}`,
-    publicRepos: profile?.public_repos ?? repos.length,
-    followers: profile?.followers ?? 0,
+    name: profile?.name || previousGood?.name || GITHUB_FALLBACK_DATA.name,
+    bio: profile?.bio || previousGood?.bio || GITHUB_FALLBACK_DATA.bio,
+    location:
+      profile?.location ||
+      previousGood?.location ||
+      GITHUB_FALLBACK_DATA.location,
+    avatarUrl:
+      profile?.avatar_url ||
+      previousGood?.avatarUrl ||
+      GITHUB_FALLBACK_DATA.avatarUrl,
+    profileUrl:
+      profile?.html_url || `https://github.com/${username}`,
+    publicRepos,
+    followers: profile?.followers ?? previousGood?.followers ?? 0,
     stars,
     totalContributions: activity.totalContributions,
     currentStreak: activity.currentStreak,
     longestStreak: activity.longestStreak,
     languages:
       languageBreakdown.length > 0
-        ? languageBreakdown.slice(0, 3).map((l) => l.name)
+        ? languageBreakdown.slice(0, 4).map((l) => l.name)
         : GITHUB_FALLBACK_DATA.languages,
-    languageBreakdown:
-      languageBreakdown.length > 0
-        ? languageBreakdown
-        : GITHUB_FALLBACK_DATA.languageBreakdown,
+    languageBreakdown,
     recentRepos,
     contributions: activity.contributions,
+    portfolioLastUpdated,
   };
 }
 
 /**
- * Fetches GitHub metrics server-side inside Next.js (no separate backend needed).
- * Automatically uses official GitHub GraphQL API when GITHUB_TOKEN is configured,
- * and falls back cleanly to tokenless server-side REST + contributions fetching.
+ * Fetches GitHub metrics server-side inside Next.js.
+ * Uses official GitHub GraphQL API when GITHUB_TOKEN is configured,
+ * and falls back cleanly to rate-limit-protected server-side REST + contributions fetching.
  */
-export async function getGithubStats(username = GITHUB_USERNAME) {
+export async function getGithubStats(
+  username = GITHUB_USERNAME,
+  { fresh = false } = {},
+) {
+  const normalizedUser = username || GITHUB_USERNAME;
   const token = process.env.GITHUB_TOKEN?.trim();
+  const liveTtlMs = token ? GRAPHQL_LIVE_TTL_MS : REST_LIVE_TTL_MS;
 
-  if (token) {
-    try {
-      return await fetchViaGraphQL(username, token);
-    } catch (err) {
-      console.warn(
-        "GitHub GraphQL fetch failed, falling back to tokenless REST:",
-        err.message,
-      );
+  if (fresh) {
+    const cached = liveCache.get(normalizedUser);
+    if (cached && Date.now() - cached.timestamp < liveTtlMs) {
+      return cached.data;
     }
   }
 
+  const inflightKey = `${normalizedUser}:${fresh ? "fresh" : "isr"}`;
+  if (inFlight.has(inflightKey)) {
+    return inFlight.get(inflightKey);
+  }
+
+  const promise = (async () => {
+    const previousGood = lastGoodCache.get(normalizedUser) || null;
+
+    if (token) {
+      try {
+        const data = await fetchViaGraphQL(normalizedUser, token, { fresh });
+        if (data.isLive) {
+          const now = Date.now();
+          liveCache.set(normalizedUser, { timestamp: now, data });
+          lastGoodCache.set(normalizedUser, data);
+        }
+        return data;
+      } catch (err) {
+        console.warn(
+          "GitHub GraphQL fetch failed, falling back to tokenless REST:",
+          err.message,
+        );
+      }
+    }
+
+    try {
+      const data = await fetchViaRestFallback(normalizedUser, {
+        fresh,
+        previousGood,
+      });
+      if (data.isLive) {
+        const now = Date.now();
+        liveCache.set(normalizedUser, { timestamp: now, data });
+        lastGoodCache.set(normalizedUser, data);
+      }
+      return data;
+    } catch (err) {
+      console.warn("GitHub REST fallback failed:", err.message);
+      if (previousGood) {
+        return previousGood;
+      }
+      return {
+        ...GITHUB_FALLBACK_DATA,
+        username: normalizedUser,
+        avatarUrl: `https://github.com/${normalizedUser}.png`,
+        profileUrl: `https://github.com/${normalizedUser}`,
+      };
+    }
+  })();
+
+  inFlight.set(inflightKey, promise);
   try {
-    return await fetchViaRestFallback(username);
-  } catch (err) {
-    console.warn("GitHub REST fallback failed:", err.message);
-    return GITHUB_FALLBACK_DATA;
+    return await promise;
+  } finally {
+    inFlight.delete(inflightKey);
   }
 }

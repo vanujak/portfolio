@@ -23,8 +23,20 @@ async function getStatsData() {
   return { githubBuildData, leetcodeBuildData };
 }
 
+function formatLastUpdated(isoDate) {
+  const parsed = isoDate ? new Date(isoDate) : new Date();
+  const validDate = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
+  return validDate.toLocaleDateString("en-US", {
+    month: "long",
+    day: "numeric",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+}
+
 export default async function Home() {
   const { githubBuildData, leetcodeBuildData } = await getStatsData();
+  const lastUpdated = formatLastUpdated(githubBuildData?.portfolioLastUpdated);
 
   return (
     <div className="flex flex-col min-h-screen text-foreground selection:bg-indigo-500 selection:text-white relative overflow-hidden isolate">
@@ -50,7 +62,7 @@ export default async function Home() {
       </main>
 
       {/* Footer */}
-      <Footer />
+      <Footer lastUpdated={lastUpdated} />
 
       {/* Scroll to Top Trigger */}
       <ScrollToTop />

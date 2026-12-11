@@ -21,6 +21,14 @@ const nextConfig = {
         protocol: 'https',
         hostname: 'images.credly.com',
       },
+      {
+        protocol: 'https',
+        hostname: 'avatars.githubusercontent.com',
+      },
+      {
+        protocol: 'https',
+        hostname: 'github.com',
+      },
     ],
   },
 };

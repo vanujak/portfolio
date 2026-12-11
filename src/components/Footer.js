@@ -2,10 +2,9 @@
 
 import { useState, useEffect } from "react";
 
-export default function Footer() {
+export default function Footer({ lastUpdated = "December 2026" }) {
   const currentYear = new Date().getFullYear();
   const [activeModal, setActiveModal] = useState(null); // 'privacy' or 'terms'
-  const [lastUpdated, setLastUpdated] = useState("July 9, 2026");
 
   // Prevent background scrolling when modal is active
   useEffect(() => {
@@ -18,42 +17,6 @@ export default function Footer() {
       document.body.style.overflow = "";
     };
   }, [activeModal]);
-
-  // Fetch latest commit date dynamically from GitHub repository
-  useEffect(() => {
-    const fetchLastCommit = async () => {
-      try {
-        const response = await fetch(
-          "https://api.github.com/repos/vanujak/portfolio/commits",
-          {
-            headers: {
-              Accept: "application/vnd.github+json",
-              "X-GitHub-Api-Version": "2022-11-28",
-              "User-Agent": "portfolio-app",
-            },
-          },
-        );
-        if (response.ok) {
-          const commits = await response.json();
-          if (commits && commits.length > 0) {
-            const commitDate = commits[0].commit.committer.date;
-            const formattedDate = new Date(commitDate).toLocaleDateString(
-              "en-US",
-              {
-                month: "long",
-                day: "numeric",
-                year: "numeric",
-              },
-            );
-            setLastUpdated(formattedDate);
-          }
-        }
-      } catch (err) {
-        console.warn("Failed to fetch last commit date:", err);
-      }
-    };
-    fetchLastCommit();
-  }, []);
 
   return (
     <>
@@ -212,7 +175,7 @@ export default function Footer() {
                   </h4>
                   <p>
                     This website is provided for informational and showcase
-                    purposes on an "as-is" basis, without any warranties or
+                    purposes on an &ldquo;as-is&rdquo; basis, without any warranties or
                     guarantees of uptime or software consistency.
                   </p>
                 </>

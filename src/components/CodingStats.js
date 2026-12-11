@@ -1,9 +1,11 @@
 "use client";
 
 import { useState, useEffect, useMemo } from "react";
+import Image from "next/image";
 
 const HEATMAP_WEEKS = 36;
 const HEATMAP_MOBILE_WEEKS = 24;
+const GITHUB_STALE_MS = 5 * 60 * 1000;
 
 const HEATMAP_LEVEL_CLASSES = [
   "bg-zinc-200/80 dark:bg-zinc-800/80",
@@ -60,13 +62,14 @@ export default function CodingStats({
 }) {
   const [githubData, setGithubData] = useState(githubBuildData);
   const [hoveredDay, setHoveredDay] = useState(null);
+  const [failedAvatarSrc, setFailedAvatarSrc] = useState(null);
   const [leetcodeData, setLeetcodeData] = useState(leetcodeBuildData);
   const [activePlatform, setActivePlatform] = useState("github");
 
   useEffect(() => {
     const controller = new AbortController();
 
-    const fetchLiveStats = async (endpoint, setter) => {
+    const fetchLiveStats = async (endpoint, setter, allowPartial = false) => {
       try {
         const res = await fetch(endpoint, {
           cache: "no-store",
@@ -74,7 +77,14 @@ export default function CodingStats({
         });
         if (res.ok) {
           const fresh = await res.json();
-          if (!controller.signal.aborted && fresh?.isLive) {
+          const hasPartialActivity =
+            allowPartial &&
+            Array.isArray(fresh?.contributions) &&
+            fresh.contributions.length > 0;
+          if (
+            !controller.signal.aborted &&
+            (fresh?.isLive || hasPartialActivity)
+          ) {
             setter(fresh);
           }
         }
@@ -85,19 +95,27 @@ export default function CodingStats({
       }
     };
 
-    // GitHub hydrates server-side with 1h ISR; retry client-side only if SSR fell back.
-    if (!githubBuildData?.isLive) {
-      fetchLiveStats("/api/github", setGithubData);
+    // Refresh GitHub client-side if SSR fell back or its ISR snapshot is older than 5 minutes.
+    const ghFetchedAt = githubBuildData?.fetchedAt
+      ? Date.parse(githubBuildData.fetchedAt)
+      : NaN;
+    const shouldRefreshGithub =
+      !githubBuildData?.isLive ||
+      !Number.isFinite(ghFetchedAt) ||
+      Date.now() - ghFetchedAt > GITHUB_STALE_MS;
+
+    if (shouldRefreshGithub) {
+      fetchLiveStats("/api/github", setGithubData, !githubBuildData?.isLive);
     }
 
     // Always revalidate LeetCode client-side so newly solved problems reflect immediately
     // even when the initial HTML came from an earlier ISR snapshot.
-    fetchLiveStats("/api/leetcode", setLeetcodeData);
+    fetchLiveStats("/api/leetcode", setLeetcodeData, false);
 
     return () => {
       controller.abort();
     };
-  }, [githubBuildData?.isLive]);
+  }, [githubBuildData?.isLive, githubBuildData?.fetchedAt]);
 
   // Normalized GitHub metrics from server-side /api/github pipeline
   const ghStats = {
@@ -110,7 +128,7 @@ export default function CodingStats({
       "https://github.com/vanujak.png",
     profileUrl: githubData?.profileUrl || "https://github.com/vanujak",
     name: githubData?.name || "Vanuja Karunaratne",
-    public_repos: githubData?.publicRepos ?? githubData?.public_repos ?? 21,
+    public_repos: githubData?.publicRepos ?? githubData?.public_repos ?? 24,
     totalContributions: githubData?.totalContributions ?? 0,
     currentStreak: githubData?.currentStreak ?? 0,
     longestStreak: githubData?.longestStreak ?? 0,
@@ -119,13 +137,23 @@ export default function CodingStats({
       githubData.languageBreakdown.length > 0
         ? githubData.languageBreakdown.slice(0, 4)
         : [
-            { name: "Java", percentage: 40, color: "#b07219" },
-            { name: "JavaScript", percentage: 35, color: "#f1e05a" },
-            { name: "Python", percentage: 25, color: "#3572A5" },
+            { name: "JavaScript", percentage: 52.6, color: "#f1e05a" },
+            { name: "TypeScript", percentage: 21.1, color: "#3178c6" },
+            { name: "HCL", percentage: 10.5, color: "#844fba" },
+            { name: "C++", percentage: 5.3, color: "#f34b7d" },
           ],
     latestRepo: githubData?.recentRepos?.[0] || null,
     contributions: githubData?.contributions || [],
   };
+
+  const showAvatarFallback =
+    !ghStats.avatar_url || failedAvatarSrc === ghStats.avatar_url;
+  const avatarInitials = ghStats.name
+    .split(/\s+/)
+    .filter(Boolean)
+    .slice(0, 2)
+    .map((part) => part[0]?.toUpperCase() || "")
+    .join("") || "GH";
 
   const heatmapWeeks = useMemo(
     () => buildHeatmapWeeks(githubData?.contributions),
@@ -312,11 +340,23 @@ export default function CodingStats({
               {/* Unified Header: Identity + Repo Count */}
               <div className="flex items-center gap-2.5 border-b border-zinc-200/50 dark:border-zinc-800/50 pb-2.5 mb-2.5 sm:pb-3 sm:mb-3.5 min-w-0">
                 <div className="relative shrink-0">
-                  <img
-                    src={ghStats.avatar_url}
-                    alt={ghStats.name}
-                    className="w-9 h-9 rounded-full border border-zinc-200 dark:border-zinc-700 object-cover"
-                  />
+                  {showAvatarFallback ? (
+                    <div
+                      aria-hidden="true"
+                      className="w-9 h-9 rounded-full bg-indigo-500/10 border border-indigo-500/20 flex items-center justify-center text-xs font-bold text-indigo-600 dark:text-indigo-400 select-none"
+                    >
+                      {avatarInitials}
+                    </div>
+                  ) : (
+                    <Image
+                      src={ghStats.avatar_url}
+                      alt={ghStats.name}
+                      width={36}
+                      height={36}
+                      onError={() => setFailedAvatarSrc(ghStats.avatar_url)}
+                      className="w-9 h-9 rounded-full border border-zinc-200 dark:border-zinc-700 object-cover"
+                    />
+                  )}
                   <span className="absolute -bottom-0.5 -right-0.5 w-4 h-4 rounded-full bg-zinc-900 dark:bg-zinc-100 text-white dark:text-zinc-900 flex items-center justify-center ring-2 ring-background-secondary">
                     <svg className="w-2.5 h-2.5" fill="currentColor" viewBox="0 0 24 24">
                       <path fillRule="evenodd" clipRule="evenodd" d="M12 2C6.477 2 2 6.477 2 12c0 4.42 2.865 8.166 6.839 9.489.5.092.682-.217.682-.482 0-.237-.008-.866-.013-1.7-2.782.603-3.369-1.34-3.369-1.34-.454-1.156-1.11-1.464-1.11-1.464-.908-.62.069-.608.069-.608 1.003.07 1.531 1.03 1.531 1.03.892 1.529 2.341 1.087 2.91.831.092-.646.35-1.086.636-1.336-2.22-.253-4.555-1.11-4.555-4.943 0-1.091.39-1.984 1.029-2.683-.103-.253-.446-1.27.098-2.647 0 0 .84-.269 2.75 1.025A9.564 9.564 0 0112 6.844c.85.004 1.705.115 2.504.337 1.909-1.294 2.747-1.025 2.747-1.025.546 1.377.203 2.394.1 2.647.64.699 1.028 1.592 1.028 2.683 0 3.842-2.339 4.687-4.566 4.935.359.309.678.919.678 1.852 0 1.336-.012 2.415-.012 2.743 0 .267.18.579.688.481C19.137 20.162 22 16.418 22 12c0-5.523-4.477-10-10-10z" />
@@ -450,7 +490,8 @@ export default function CodingStats({
                     <div
                       key={lang.name}
                       style={{
-                        width: `${Math.max(lang.percentage, 4)}%`,
+                        flexGrow: Math.max(lang.percentage, 3),
+                        flexBasis: 0,
                         backgroundColor: lang.color,
                       }}
                       className="h-full first:rounded-l-full last:rounded-r-full"
