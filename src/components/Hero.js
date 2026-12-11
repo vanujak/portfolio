@@ -147,20 +147,20 @@ export default function Hero() {
   };
 
   return (
-    <section className="relative flex items-center justify-center pt-22 pb-10 sm:pt-28 sm:pb-14 lg:pt-28 lg:pb-16 overflow-hidden isolate">
+    <section className="relative flex items-center justify-center pt-21 pb-5 sm:pt-28 sm:pb-14 lg:pt-28 lg:pb-16 overflow-hidden isolate">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 w-full">
         {/* =========================================================
             MOBILE & TABLET VIEW (< 1024px): Clean Typographic Hero
            ========================================================= */}
         <div className="flex lg:hidden flex-col items-center text-center">
           {/* Role / Status Pill Badge */}
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/60 text-indigo-600 dark:text-indigo-400 text-xs font-semibold mb-4">
+          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/60 text-indigo-600 dark:text-indigo-400 text-xs font-semibold mb-2.5 sm:mb-4">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
             Cloud, DevOps &amp; MLOps Engineering
           </div>
 
           {/* Main Heading */}
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50 mb-3.5 sm:mb-4 leading-tight text-balance">
+          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50 mb-2 sm:mb-4 leading-tight text-balance">
             Building Reliable
             <br />
             <span className="text-indigo-600 dark:text-indigo-400">
@@ -169,7 +169,7 @@ export default function Hero() {
           </h1>
 
           {/* Subtitle / Bio */}
-          <p className="text-sm sm:text-lg text-zinc-600 dark:text-zinc-400 max-w-xl mb-4 sm:mb-5 leading-relaxed text-pretty">
+          <p className="text-sm sm:text-lg text-zinc-600 dark:text-zinc-400 max-w-xl mb-3 sm:mb-5 leading-relaxed text-pretty">
             Hi, I&apos;m Vanuja Karunaratne, a Computer Engineering undergraduate at
             the University of Ruhuna. I am passionate about DevOps, automated
             cloud infrastructure, and MLOps, focusing on streamlining software

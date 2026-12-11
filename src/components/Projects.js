@@ -77,23 +77,23 @@ export default function Projects() {
   };
 
   return (
-    <section id="projects" className="py-10 sm:py-14 lg:py-16 bg-transparent">
+    <section id="projects" className="py-5 sm:py-14 lg:py-16 bg-transparent">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-10">
+        <div className="text-center max-w-2xl mx-auto mb-3.5 sm:mb-10">
           <span className="text-xs uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400">
             My Portfolio
           </span>
-          <h2 className="text-2xl sm:text-4xl font-bold text-zinc-900 dark:text-zinc-50 mt-1.5">
+          <h2 className="text-2xl sm:text-4xl font-bold text-zinc-900 dark:text-zinc-50 mt-1 sm:mt-1.5">
             Featured Projects
           </h2>
-          <p className="text-zinc-600 dark:text-zinc-400 mt-2 text-sm sm:text-base">
+          <p className="text-zinc-600 dark:text-zinc-400 mt-1 sm:mt-2 text-sm sm:text-base">
             A selection of my recent works. Each project represents different
             engineering challenges and how they were solved.
           </p>
         </div>
 
         {/* Projects Grid (Accordion on mobile < md, full card grid on md+) */}
-        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3 md:gap-6">
+        <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-2 md:gap-6">
           {projects.map((project, index) => {
             const isExpanded = expandedIndex === index;
             const previewTags = project.tags.slice(0, 3).join(" · ");
@@ -114,7 +114,7 @@ export default function Projects() {
                   onClick={() => toggleProject(index)}
                   aria-expanded={isExpanded}
                   aria-controls={`project-panel-${index}`}
-                  className="md:hidden w-full p-3.5 flex items-center gap-3 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 rounded-2xl"
+                  className="md:hidden w-full px-3 py-2.5 flex items-center gap-2.5 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40 rounded-2xl"
                 >
                   {/* Compact Thumbnail */}
                   <div className="w-14 h-11 rounded-lg bg-background dark:bg-zinc-900/50 border border-zinc-200/50 dark:border-zinc-800/50 relative overflow-hidden shrink-0 flex items-center justify-center">
@@ -187,9 +187,9 @@ export default function Projects() {
                   }`}
                 >
                   <div className="overflow-hidden md:overflow-visible flex flex-col md:flex-1">
-                    <div className="px-3.5 pb-3.5 pt-3 border-t border-zinc-200/50 dark:border-zinc-800/50 md:p-0 md:border-t-0 flex flex-col md:flex-1">
+                    <div className="px-3 pb-3 pt-2.5 border-t border-zinc-200/50 dark:border-zinc-800/50 md:p-0 md:border-t-0 flex flex-col md:flex-1">
                       {/* Card visual header */}
-                      <div className="h-36 sm:h-40 w-full bg-background dark:bg-zinc-900/50 rounded-xl mb-3.5 sm:mb-4 flex items-center justify-center relative overflow-hidden border border-zinc-200/50 dark:border-zinc-800/50">
+                      <div className="h-32 sm:h-40 w-full bg-background dark:bg-zinc-900/50 rounded-xl mb-2.5 sm:mb-4 flex items-center justify-center relative overflow-hidden border border-zinc-200/50 dark:border-zinc-800/50">
                         {project.image ? (
                           <Image
                             src={project.image}
@@ -224,12 +224,12 @@ export default function Projects() {
                       </h3>
 
                       {/* Description */}
-                      <p className="text-zinc-600 dark:text-zinc-400 text-sm leading-relaxed mb-3.5 md:mb-4 md:flex-grow">
+                      <p className="text-zinc-600 dark:text-zinc-400 text-sm leading-relaxed mb-2.5 md:mb-4 md:flex-grow">
                         {project.description}
                       </p>
 
                       {/* Tags */}
-                      <div className="flex flex-wrap gap-1.5 mb-3.5 md:mb-4">
+                      <div className="flex flex-wrap gap-1.5 mb-2.5 md:mb-4">
                         {project.tags.map((tag, tIndex) => (
                           <span
                             key={tIndex}
@@ -241,7 +241,7 @@ export default function Projects() {
                       </div>
 
                       {/* Actions */}
-                      <div className="flex items-center justify-between border-t border-zinc-200/50 dark:border-zinc-800/50 pt-3.5 md:pt-4 mt-auto">
+                      <div className="flex items-center justify-between border-t border-zinc-200/50 dark:border-zinc-800/50 pt-2.5 md:pt-4 mt-auto">
                         <a
                           href={project.link}
                           onClick={(e) => handleDemoClick(e, project)}

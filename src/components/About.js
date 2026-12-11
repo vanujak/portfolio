@@ -35,7 +35,7 @@ export default function About() {
         </svg>
       ),
       items: [
-        { name: "DevOps Intern — SLT-MOBITEL (Telecom)", desc: "June 2026 to December 2026 (6 Months Internship). Tasked with automated deployment workflow configurations, cloud systems operations, container orchestration, and telemetry setups for critical telecommunications services." }
+        { name: "DevOps Intern — SLT-MOBITEL PLC", desc: "June 2026 to December 2026 (6 Months). Designed and implemented CI/CD pipelines using Jenkins, Docker, and Git, handled application deployment, scaling, and server resource optimization, configured infrastructure and application monitoring, and migrated cloud-hosted applications from Microsoft Azure to on-premises servers." }
       ]
     },
     devops: {
@@ -93,13 +93,13 @@ export default function About() {
   };
 
   return (
-    <section id="about" className="py-10 sm:py-14 lg:py-16 bg-background-secondary/30 border-y border-zinc-200/20 dark:border-zinc-800/20 relative">
+    <section id="about" className="py-5 sm:py-14 lg:py-16 bg-background-secondary/30 border-y border-zinc-200/20 dark:border-zinc-800/20 relative">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10 items-center">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8 lg:gap-10 items-center">
           {/* Text Content */}
           <div className="lg:col-span-7">
             {/* Heading + Compact Inline Avatar on Mobile/Tablet (< lg) */}
-            <div className="flex items-center gap-3.5 mb-3 sm:mb-4 lg:block">
+            <div className="flex items-center gap-3 mb-2 sm:mb-4 lg:block">
               <div className="lg:hidden relative w-16 h-16 sm:w-20 sm:h-20 rounded-2xl overflow-hidden border border-zinc-200 dark:border-zinc-800 shadow-sm bg-background-secondary shrink-0">
                 <Image
                   src="/profile.png"
@@ -113,7 +113,7 @@ export default function About() {
                 <span className="text-xs uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400">
                   About Me
                 </span>
-                <h2 className="text-xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-50 mt-1 sm:mt-1.5 leading-snug">
+                <h2 className="text-xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-50 mt-0.5 sm:mt-1.5 leading-snug">
                   Bridging the gap between software development and automated
                   infrastructure.
                 </h2>
@@ -167,7 +167,7 @@ export default function About() {
                 onClick={() => setIsBioExpanded((prev) => !prev)}
                 aria-expanded={isBioExpanded}
                 aria-controls="about-bio-more"
-                className="md:hidden mt-2 inline-flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:opacity-80 transition-opacity cursor-pointer focus:outline-none"
+                className="md:hidden mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:opacity-80 transition-opacity cursor-pointer focus:outline-none"
               >
                 <span>{isBioExpanded ? "Show less" : "Read more"}</span>
                 <svg
@@ -189,13 +189,13 @@ export default function About() {
             </div>
 
             {/* Mobile Stats: Compact Inline Pill Chips (< md only) */}
-            <div className="flex flex-wrap gap-2 mt-4 md:hidden">
+            <div className="flex flex-wrap gap-1.5 mt-3 md:hidden">
               {stats.map((stat) => (
                 <button
                   key={stat.id}
                   type="button"
                   onClick={() => setActiveModal(stat.id)}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-background border border-zinc-200/80 dark:border-zinc-800/80 hover:border-indigo-500/50 dark:hover:border-indigo-400/50 active:scale-[0.98] transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+                  className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-background border border-zinc-200/80 dark:border-zinc-800/80 hover:border-indigo-500/50 dark:hover:border-indigo-400/50 active:scale-[0.98] transition-all duration-150 cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
                 >
                   <span className="text-xs font-extrabold text-indigo-600 dark:text-indigo-400 tabular-nums">
                     {stat.value}

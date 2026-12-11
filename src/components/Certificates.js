@@ -95,7 +95,7 @@ export default function Certificates() {
           onClick={() => toggleCert(cert.credentialId)}
           aria-expanded={isExpanded}
           aria-controls={panelId}
-          className="w-full p-3.5 flex items-center gap-3 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+          className="w-full px-3 py-2.5 flex items-center gap-2.5 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
         >
           {cert.logoImage && (
             <div className="w-10 h-10 rounded-xl bg-background/60 dark:bg-zinc-900/50 border border-zinc-200/40 dark:border-zinc-800/40 p-1.5 shrink-0 flex items-center justify-center">
@@ -165,7 +165,7 @@ export default function Certificates() {
           }`}
         >
           <div className="overflow-hidden">
-            <div className="px-3.5 pb-3.5 pt-2.5 border-t border-zinc-200/40 dark:border-zinc-800/40 space-y-2.5">
+            <div className="px-3 pb-3 pt-2 border-t border-zinc-200/40 dark:border-zinc-800/40 space-y-2">
               <div className="flex flex-wrap items-center justify-between gap-2 text-xs">
                 <span className="text-zinc-500 dark:text-zinc-400 font-medium">
                   Category:{" "}
@@ -217,23 +217,23 @@ export default function Certificates() {
   };
 
   return (
-    <section id="certificates" className="py-10 sm:py-14 lg:py-16 bg-transparent">
+    <section id="certificates" className="py-5 sm:py-14 lg:py-16 bg-transparent">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-10">
+        <div className="text-center max-w-2xl mx-auto mb-3.5 sm:mb-10">
           <span className="text-xs uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400">
             Certifications
           </span>
-          <h2 className="text-2xl sm:text-4xl font-bold text-zinc-900 dark:text-zinc-50 mt-1.5">
+          <h2 className="text-2xl sm:text-4xl font-bold text-zinc-900 dark:text-zinc-50 mt-1 sm:mt-1.5">
             Certifications & Courses
           </h2>
-          <p className="text-zinc-600 dark:text-zinc-400 mt-2 text-sm sm:text-base">
+          <p className="text-zinc-600 dark:text-zinc-400 mt-1 sm:mt-2 text-sm sm:text-base">
             Verified industry certifications and specialized software engineering
             courses I have completed.
           </p>
         </div>
 
         {/* Mobile Accordion View (< md only) */}
-        <div className="md:hidden space-y-3">
+        <div className="md:hidden space-y-2">
           {/* Featured Industry Certifications */}
           {featuredCertifications.map((cert) => renderMobileCertRow(cert))}
 
@@ -251,9 +251,9 @@ export default function Certificates() {
                 onClick={() => setIsOtherOpen((prev) => !prev)}
                 aria-expanded={isOtherOpen}
                 aria-controls="other-certificates-panel"
-                className="w-full px-3.5 py-3.5 flex items-center justify-between gap-3 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
+                className="w-full px-3 py-2.5 flex items-center justify-between gap-2.5 text-left cursor-pointer focus:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500/40"
               >
-                <div className="flex items-center gap-3 min-w-0">
+                <div className="flex items-center gap-2.5 min-w-0">
                   <span className="w-10 h-10 rounded-xl bg-indigo-50/70 dark:bg-indigo-950/50 border border-indigo-200/60 dark:border-indigo-900/50 flex items-center justify-center shrink-0 text-indigo-600 dark:text-indigo-400">
                     <svg
                       className="w-5 h-5"

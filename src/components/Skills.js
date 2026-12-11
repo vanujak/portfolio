@@ -176,39 +176,39 @@ export default function Skills() {
   };
 
   return (
-    <section id="skills" className="py-10 sm:py-14 lg:py-16 bg-background-secondary/30 border-y border-zinc-200/20 dark:border-zinc-800/20">
+    <section id="skills" className="py-5 sm:py-14 lg:py-16 bg-background-secondary/30 border-y border-zinc-200/20 dark:border-zinc-800/20">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-10">
+        <div className="text-center max-w-2xl mx-auto mb-3.5 sm:mb-10">
           <span className="text-xs uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400">
             Expertise
           </span>
-          <h2 className="text-2xl sm:text-4xl font-bold text-zinc-900 dark:text-zinc-50 mt-1.5">
+          <h2 className="text-2xl sm:text-4xl font-bold text-zinc-900 dark:text-zinc-50 mt-1 sm:mt-1.5">
             Technical Skills
           </h2>
-          <p className="text-zinc-600 dark:text-zinc-400 mt-2 text-sm sm:text-base">
+          <p className="text-zinc-600 dark:text-zinc-400 mt-1 sm:mt-2 text-sm sm:text-base">
             A verified directory of technologies, libraries, and automated tooling I work with.
           </p>
         </div>
 
         {/* Categories Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-3 gap-3.5 sm:gap-6">
+        <div className="grid grid-cols-1 lg:grid-cols-3 gap-2 sm:gap-6">
           {skillCategories.map((category, index) => (
             <div
               key={index}
-              className="bg-background/80 dark:bg-zinc-900/40 border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-3.5 sm:p-6 flex flex-col h-full shadow-xs"
+              className="bg-background/80 dark:bg-zinc-900/40 border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-3 sm:p-6 flex flex-col h-full shadow-xs"
             >
-              <h3 className="font-bold text-zinc-900 dark:text-zinc-50 border-b border-zinc-200/50 dark:border-zinc-800/50 pb-2 sm:pb-3 mb-2.5 sm:mb-4 uppercase tracking-wider text-xs">
+              <h3 className="font-bold text-zinc-900 dark:text-zinc-50 border-b border-zinc-200/50 dark:border-zinc-800/50 pb-1.5 sm:pb-3 mb-2 sm:mb-4 uppercase tracking-wider text-xs">
                 {category.title}
               </h3>
 
               {/* Skills Grid - Logo-only wrap row on mobile, 2-column icon+name grid on sm+ */}
-              <div className="flex flex-wrap gap-2 sm:grid sm:grid-cols-2 sm:gap-2.5">
+              <div className="flex flex-wrap gap-1 sm:grid sm:grid-cols-2 sm:gap-2.5">
                 {category.skills.map((skill, sIndex) => (
                   <div
                     key={sIndex}
                     title={skill.name}
                     aria-label={skill.name}
-                    className="w-11 h-11 sm:w-auto sm:h-auto flex items-center justify-center sm:justify-start gap-2.5 sm:gap-3 bg-background/60 dark:bg-zinc-900/50 border border-zinc-200/60 dark:border-zinc-800/60 rounded-xl p-2 sm:p-2.5 hover:border-indigo-500/50 dark:hover:border-indigo-400/50 transition-colors duration-200 group"
+                    className="w-9 h-9 sm:w-auto sm:h-auto flex items-center justify-center sm:justify-start gap-2.5 sm:gap-3 bg-background/60 dark:bg-zinc-900/50 border border-zinc-200/60 dark:border-zinc-800/60 rounded-xl p-1 sm:p-2.5 hover:border-indigo-500/50 dark:hover:border-indigo-400/50 transition-colors duration-200 group"
                   >
                     {/* SVG Icon */}
                     <div className="flex-shrink-0 text-zinc-500 dark:text-zinc-400">

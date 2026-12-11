@@ -214,17 +214,17 @@ export default function CodingStats({
         : `#${lcStats.ranking.toLocaleString()}`;
 
   return (
-    <section id="coding-stats" className="py-10 sm:py-14 lg:py-16 bg-transparent">
+    <section id="coding-stats" className="py-5 sm:py-14 lg:py-16 bg-transparent">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
-        <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-10">
+        <div className="text-center max-w-2xl mx-auto mb-3.5 sm:mb-10">
           <span className="text-xs uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400">
             Metrics
           </span>
-          <h2 className="text-2xl sm:text-4xl font-bold text-zinc-900 dark:text-zinc-50 mt-1.5">
+          <h2 className="text-2xl sm:text-4xl font-bold text-zinc-900 dark:text-zinc-50 mt-1 sm:mt-1.5">
             Coding Activity & Stats
           </h2>
-          <p className="text-zinc-600 dark:text-zinc-400 mt-2 text-sm sm:text-base">
+          <p className="text-zinc-600 dark:text-zinc-400 mt-1 sm:mt-2 text-sm sm:text-base">
             Live developer metrics fetched dynamically from my public GitHub and
             LeetCode profiles.
           </p>
@@ -234,7 +234,7 @@ export default function CodingStats({
         <div
           role="tablist"
           aria-label="Coding platforms"
-          className="grid grid-cols-2 lg:hidden gap-1.5 p-1 mb-4 max-w-sm mx-auto rounded-xl bg-background-secondary/80 border border-zinc-200/70 dark:border-zinc-800/70"
+          className="grid grid-cols-2 lg:hidden gap-1.5 p-1 mb-2.5 sm:mb-4 max-w-sm mx-auto rounded-xl bg-background-secondary/80 border border-zinc-200/70 dark:border-zinc-800/70"
         >
           <button
             type="button"
@@ -243,7 +243,7 @@ export default function CodingStats({
             aria-selected={activePlatform === "github"}
             aria-controls="panel-github"
             onClick={() => setActivePlatform("github")}
-            className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer ${
+            className={`flex items-center justify-center gap-2 py-1.5 sm:py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer ${
               activePlatform === "github"
                 ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border border-zinc-200/80 dark:border-zinc-700/80 shadow-xs"
                 : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 border border-transparent"
@@ -266,7 +266,7 @@ export default function CodingStats({
             aria-selected={activePlatform === "leetcode"}
             aria-controls="panel-leetcode"
             onClick={() => setActivePlatform("leetcode")}
-            className={`flex items-center justify-center gap-2 py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer ${
+            className={`flex items-center justify-center gap-2 py-1.5 sm:py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer ${
               activePlatform === "leetcode"
                 ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border border-zinc-200/80 dark:border-zinc-700/80 shadow-xs"
                 : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 border border-transparent"
@@ -290,7 +290,7 @@ export default function CodingStats({
         </div>
 
         {/* Dashboard Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6 items-stretch">
           {/* NATIVE GITHUB CARD (Compact same-height redesign) */}
           <div
             id="panel-github"
@@ -298,11 +298,11 @@ export default function CodingStats({
             aria-labelledby="tab-github"
             className={`${
               activePlatform === "github" ? "flex" : "hidden lg:flex"
-            } flex-col bg-background-secondary/50 border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-4 sm:p-6 hover:border-indigo-500/40 dark:hover:border-indigo-400/40 transition-colors duration-200 justify-between`}
+            } flex-col bg-background-secondary/50 border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-3 sm:p-6 hover:border-indigo-500/40 dark:hover:border-indigo-400/40 transition-colors duration-200 justify-between`}
           >
             <div>
               {/* Unified Header: Identity + Repo Count */}
-              <div className="flex items-center gap-2.5 border-b border-zinc-200/50 dark:border-zinc-800/50 pb-3 mb-3.5 min-w-0">
+              <div className="flex items-center gap-2.5 border-b border-zinc-200/50 dark:border-zinc-800/50 pb-2.5 mb-2.5 sm:pb-3 sm:mb-3.5 min-w-0">
                 <div className="relative shrink-0">
                   <img
                     src={ghStats.avatar_url}
@@ -326,7 +326,7 @@ export default function CodingStats({
               </div>
 
               {/* Compact Interactive Contribution Heatmap (36w desktop / 24w mobile) */}
-              <div className="bg-background/60 dark:bg-zinc-900/40 border border-zinc-200/50 dark:border-zinc-800/50 rounded-xl p-2.5 sm:p-3 mb-3.5">
+              <div className="bg-background/60 dark:bg-zinc-900/40 border border-zinc-200/50 dark:border-zinc-800/50 rounded-xl p-2 sm:p-3 mb-2.5 sm:mb-3.5">
                 <div className="flex items-center justify-between gap-2 h-4 mb-2">
                   <span className="text-[11px] text-zinc-600 dark:text-zinc-400 font-medium truncate">
                     {hoveredDay ? (
@@ -402,7 +402,7 @@ export default function CodingStats({
               </div>
 
               {/* 3-Column Metrics Strip (Symmetric to LeetCode Card) */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-3 bg-background/60 dark:bg-zinc-900/40 border border-zinc-200/50 dark:border-zinc-800/50 p-2.5 sm:p-3 rounded-xl mb-3.5">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3 bg-background/60 dark:bg-zinc-900/40 border border-zinc-200/50 dark:border-zinc-800/50 p-2 sm:p-3 rounded-xl mb-2.5 sm:mb-3.5">
                 <div className="text-center">
                   <div className="text-lg sm:text-xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
                     {ghStats.totalContributions.toLocaleString()}
@@ -473,7 +473,7 @@ export default function CodingStats({
             </div>
 
             {/* Footer: Latest Repo + View GitHub */}
-            <div className="mt-3.5 pt-3 border-t border-zinc-200/50 dark:border-zinc-800/50 flex items-center justify-between gap-3">
+            <div className="mt-2.5 pt-2.5 sm:mt-3.5 sm:pt-3 border-t border-zinc-200/50 dark:border-zinc-800/50 flex items-center justify-between gap-3">
               {ghStats.latestRepo ? (
                 <a
                   href={ghStats.latestRepo.url}
@@ -534,11 +534,11 @@ export default function CodingStats({
             aria-labelledby="tab-leetcode"
             className={`${
               activePlatform === "leetcode" ? "flex" : "hidden lg:flex"
-            } flex-col bg-background-secondary/50 border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-4 sm:p-6 hover:border-indigo-500/40 dark:hover:border-indigo-400/40 transition-colors duration-200 justify-between`}
+            } flex-col bg-background-secondary/50 border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-3 sm:p-6 hover:border-indigo-500/40 dark:hover:border-indigo-400/40 transition-colors duration-200 justify-between`}
           >
             <div>
               {/* Unified Header: Icon Badge + Identity */}
-              <div className="flex items-center gap-2.5 border-b border-zinc-200/50 dark:border-zinc-800/50 pb-3 mb-3.5 min-w-0">
+              <div className="flex items-center gap-2.5 border-b border-zinc-200/50 dark:border-zinc-800/50 pb-2.5 mb-2.5 sm:pb-3 sm:mb-3.5 min-w-0">
                 <div className="w-9 h-9 rounded-full bg-amber-500/10 border border-amber-500/20 flex items-center justify-center shrink-0">
                   <svg
                     className="w-4.5 h-4.5 text-amber-500"
@@ -566,7 +566,7 @@ export default function CodingStats({
               </div>
 
               {/* Compact Visual Progress Panel (matches GitHub Heatmap height) */}
-              <div className="bg-background/60 dark:bg-zinc-900/40 border border-zinc-200/50 dark:border-zinc-800/50 rounded-xl p-2.5 sm:p-3 mb-3.5">
+              <div className="bg-background/60 dark:bg-zinc-900/40 border border-zinc-200/50 dark:border-zinc-800/50 rounded-xl p-2 sm:p-3 mb-2.5 sm:mb-3.5">
                 <div className="flex flex-row items-center gap-4 sm:gap-5">
                   {/* Multi-Segment SVG Donut Ring */}
                   <div className="relative w-24 h-24 sm:w-[104px] sm:h-[104px] shrink-0 flex items-center justify-center">
@@ -664,7 +664,7 @@ export default function CodingStats({
               </div>
 
               {/* 3-Column Metrics Strip (Symmetric to GitHub Card) */}
-              <div className="grid grid-cols-3 gap-2 sm:gap-3 bg-background/60 dark:bg-zinc-900/40 border border-zinc-200/50 dark:border-zinc-800/50 p-2.5 sm:p-3 rounded-xl mb-3.5">
+              <div className="grid grid-cols-3 gap-2 sm:gap-3 bg-background/60 dark:bg-zinc-900/40 border border-zinc-200/50 dark:border-zinc-800/50 p-2 sm:p-3 rounded-xl mb-2.5 sm:mb-3.5">
                 <div className="text-center">
                   <div className="text-lg sm:text-xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
                     {lcStats.acceptanceRate > 0
@@ -744,7 +744,7 @@ export default function CodingStats({
             </div>
 
             {/* Footer: Latest Solved Problem + View LeetCode */}
-            <div className="mt-3.5 pt-3 border-t border-zinc-200/50 dark:border-zinc-800/50 flex items-center justify-between gap-3">
+            <div className="mt-2.5 pt-2.5 sm:mt-3.5 sm:pt-3 border-t border-zinc-200/50 dark:border-zinc-800/50 flex items-center justify-between gap-3">
               {lcStats.latestProblem ? (
                 <a
                   href={lcStats.latestProblem.url}

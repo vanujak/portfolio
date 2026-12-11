@@ -116,27 +116,27 @@ export default function Contact() {
   };
 
   return (
-    <section id="contact" className="py-10 sm:py-14 lg:py-16 bg-transparent">
+    <section id="contact" className="py-5 sm:py-14 lg:py-16 bg-transparent">
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="text-center max-w-2xl mx-auto mb-6 sm:mb-10">
+        <div className="text-center max-w-2xl mx-auto mb-3.5 sm:mb-10">
           <span className="text-xs uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400">
             Get In Touch
           </span>
-          <h2 className="text-2xl sm:text-4xl font-bold text-zinc-900 dark:text-zinc-50 mt-1.5">
+          <h2 className="text-2xl sm:text-4xl font-bold text-zinc-900 dark:text-zinc-50 mt-1 sm:mt-1.5">
             Let&apos;s Start a Conversation
           </h2>
-          <p className="text-zinc-600 dark:text-zinc-400 mt-2 text-sm sm:text-base">
+          <p className="text-zinc-600 dark:text-zinc-400 mt-1 sm:mt-2 text-sm sm:text-base">
             Have a project in mind, want to collaborate, or just say hello? Drop
             me a message.
           </p>
         </div>
 
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 sm:gap-8 lg:gap-10">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 sm:gap-8 lg:gap-10">
           {/* Info Column */}
           <div className="lg:col-span-5">
-            <div className="space-y-5 sm:space-y-8">
+            <div className="space-y-2.5 sm:space-y-8">
               <div>
-                <h3 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-50 mb-1.5 sm:mb-2">
+                <h3 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-50 mb-1 sm:mb-2">
                   Contact Information
                 </h3>
                 <p className="text-sm text-zinc-600 dark:text-zinc-400 max-w-xs leading-relaxed">
@@ -145,9 +145,9 @@ export default function Contact() {
                 </p>
               </div>
 
-              <div className="space-y-3 sm:space-y-4">
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100/50 dark:border-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+              <div className="space-y-2 sm:space-y-4">
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100/50 dark:border-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
                     <svg
                       className="w-5 h-5"
                       fill="none"
@@ -176,8 +176,8 @@ export default function Contact() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100/50 dark:border-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100/50 dark:border-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
                     <svg
                       className="w-5 h-5"
                       fill="none"
@@ -208,8 +208,8 @@ export default function Contact() {
                   </div>
                 </div>
 
-                <div className="flex items-center gap-4">
-                  <div className="w-10 h-10 rounded-full bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100/50 dark:border-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
+                <div className="flex items-center gap-3 sm:gap-4">
+                  <div className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-indigo-50 dark:bg-indigo-950/40 border border-indigo-100/50 dark:border-indigo-900/30 flex items-center justify-center text-indigo-600 dark:text-indigo-400">
                     <svg
                       className="w-5 h-5"
                       fill="none"
@@ -248,7 +248,7 @@ export default function Contact() {
           <div className="lg:col-span-7 lg:row-span-2">
             <form
               onSubmit={handleSubmit}
-              className="relative bg-background-secondary border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-4 sm:p-6 space-y-3.5 sm:space-y-4"
+              className="relative bg-background-secondary border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-3 sm:p-6 space-y-2.5 sm:space-y-4"
             >
               {/* Hidden honeypot field for automated spam bots */}
               <div
@@ -270,7 +270,7 @@ export default function Contact() {
               <div>
                 <label
                   htmlFor="name"
-                  className="block text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2"
+                  className="block text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1 sm:mb-2"
                 >
                   Name
                 </label>
@@ -284,14 +284,14 @@ export default function Contact() {
                   value={formState.name}
                   onChange={handleChange}
                   placeholder="John Doe"
-                  className="w-full px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                  className="w-full px-3.5 py-2 sm:px-4 sm:py-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="email"
-                  className="block text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2"
+                  className="block text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1 sm:mb-2"
                 >
                   Email
                 </label>
@@ -304,14 +304,14 @@ export default function Contact() {
                   value={formState.email}
                   onChange={handleChange}
                   placeholder="john@example.com"
-                  className="w-full px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
+                  className="w-full px-3.5 py-2 sm:px-4 sm:py-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all"
                 />
               </div>
 
               <div>
                 <label
                   htmlFor="message"
-                  className="block text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-2"
+                  className="block text-xs font-bold uppercase tracking-wider text-zinc-500 dark:text-zinc-400 mb-1 sm:mb-2"
                 >
                   Message
                 </label>
@@ -325,14 +325,14 @@ export default function Contact() {
                   value={formState.message}
                   onChange={handleChange}
                   placeholder="Tell me about your project..."
-                  className="w-full px-4 py-3 rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all resize-none"
+                  className="w-full px-3.5 py-2 sm:px-4 sm:py-3 h-22 sm:h-auto rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-zinc-950 text-sm text-zinc-900 dark:text-zinc-50 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 focus:border-indigo-500 transition-all resize-none"
                 />
               </div>
 
               <button
                 type="submit"
                 disabled={isSending}
-                className="w-full inline-flex items-center justify-center px-6 py-3.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 transition-all shadow-md disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
+                className="w-full inline-flex items-center justify-center px-5 py-2.5 sm:px-6 sm:py-3.5 rounded-xl text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 transition-all shadow-md disabled:opacity-50 cursor-pointer disabled:cursor-not-allowed"
               >
                 {isSending ? "Sending..." : "Send Message"}
               </button>
