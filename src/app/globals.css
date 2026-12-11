@@ -53,6 +53,12 @@ body {
   -webkit-font-smoothing: antialiased;
 }
 
+/* Defer offscreen layout and paint work for below-the-fold sections */
+.cv-auto {
+  content-visibility: auto;
+  contain-intrinsic-size: auto 560px;
+}
+
 /* Global dot grid pattern */
 .bg-dot-grid {
   background-image: radial-gradient(#8080801c 1.5px, transparent 1.5px);

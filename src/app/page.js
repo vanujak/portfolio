@@ -1,3 +1,4 @@
+import { Suspense } from "react";
 import Header from "@/components/Header";
 import Hero from "@/components/Hero";
 import ScrollToTop from "@/components/ScrollToTop";
@@ -14,15 +15,6 @@ import { getLeetcodeStats } from "@/lib/leetcode";
 
 export const revalidate = 300;
 
-async function getStatsData() {
-  const [githubBuildData, leetcodeBuildData] = await Promise.all([
-    getGithubStats(),
-    getLeetcodeStats(),
-  ]);
-
-  return { githubBuildData, leetcodeBuildData };
-}
-
 function formatLastUpdated(isoDate) {
   const parsed = isoDate ? new Date(isoDate) : new Date();
   const validDate = Number.isNaN(parsed.getTime()) ? new Date() : parsed;
@@ -34,10 +26,56 @@ function formatLastUpdated(isoDate) {
   });
 }
 
-export default async function Home() {
-  const { githubBuildData, leetcodeBuildData } = await getStatsData();
-  const lastUpdated = formatLastUpdated(githubBuildData?.portfolioLastUpdated);
+async function CodingStatsSection() {
+  const [githubBuildData, leetcodeBuildData] = await Promise.all([
+    getGithubStats(),
+    getLeetcodeStats(),
+  ]);
 
+  return (
+    <CodingStats
+      githubBuildData={githubBuildData}
+      leetcodeBuildData={leetcodeBuildData}
+    />
+  );
+}
+
+async function FooterLastUpdated() {
+  const githubBuildData = await getGithubStats();
+  return <>{formatLastUpdated(githubBuildData?.portfolioLastUpdated)}</>;
+}
+
+function CodingStatsSkeleton() {
+  return (
+    <section
+      id="coding-stats"
+      className="cv-auto py-5 sm:py-14 lg:py-16 bg-transparent"
+      aria-busy="true"
+    >
+      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+        <div className="text-center max-w-2xl mx-auto mb-3.5 sm:mb-10">
+          <span className="text-xs uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400">
+            Metrics
+          </span>
+          <h2 className="text-2xl sm:text-4xl font-bold text-zinc-900 dark:text-zinc-50 mt-1 sm:mt-1.5">
+            Coding Activity &amp; Stats
+          </h2>
+          <p className="text-zinc-600 dark:text-zinc-400 mt-1 sm:mt-2 text-sm sm:text-base">
+            Live developer metrics fetched dynamically from my public GitHub and
+            LeetCode profiles.
+          </p>
+        </div>
+
+        <div className="grid grid-cols-1 lg:grid-cols-2 gap-3 sm:gap-6 items-stretch">
+          <div className="h-[340px] sm:h-[380px] rounded-2xl bg-background-secondary/50 border border-zinc-200/70 dark:border-zinc-800/70 animate-pulse" />
+          <div className="hidden lg:block h-[380px] rounded-2xl bg-background-secondary/50 border border-zinc-200/70 dark:border-zinc-800/70 animate-pulse" />
+        </div>
+      </div>
+    </section>
+  );
+}
+
+export default function Home() {
   return (
     <div className="flex flex-col min-h-screen text-foreground selection:bg-indigo-500 selection:text-white relative overflow-hidden isolate">
       {/* Global subtle structural dot grid */}
@@ -53,16 +91,21 @@ export default async function Home() {
         <Experience />
         <Projects />
         <Certificates />
-        <CodingStats
-          githubBuildData={githubBuildData}
-          leetcodeBuildData={leetcodeBuildData}
-        />
+        <Suspense fallback={<CodingStatsSkeleton />}>
+          <CodingStatsSection />
+        </Suspense>
         <Skills />
         <Contact />
       </main>
 
       {/* Footer */}
-      <Footer lastUpdated={lastUpdated} />
+      <Footer
+        lastUpdatedSlot={
+          <Suspense fallback="Recently">
+            <FooterLastUpdated />
+          </Suspense>
+        }
+      />
 
       {/* Scroll to Top Trigger */}
       <ScrollToTop />

@@ -15,7 +15,8 @@ for (const name of Object.keys(interfaces)) {
 const nextConfig = {
   allowedDevOrigins: localOrigins,
   images: {
-    unoptimized: true,
+    formats: ['image/avif', 'image/webp'],
+    qualities: [75, 85],
     remotePatterns: [
       {
         protocol: 'https',

@@ -9,7 +9,9 @@ export async function GET() {
   return NextResponse.json(data, {
     status: 200,
     headers: {
-      "Cache-Control": "no-store, max-age=0",
+      "Cache-Control": data.isLive
+        ? "public, max-age=0, s-maxage=180, stale-while-revalidate=300"
+        : "no-store, max-age=0",
     },
   });
 }

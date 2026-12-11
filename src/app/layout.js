@@ -1,20 +1,25 @@
 import { Geist, Geist_Mono } from "next/font/google";
-import ToastProvider from "@/components/ToastProvider";
 import "./globals.css";
 
 const geistSans = Geist({
   variable: "--font-geist-sans",
   subsets: ["latin"],
+  display: "swap",
 });
 
 const geistMono = Geist_Mono({
   variable: "--font-geist-mono",
   subsets: ["latin"],
+  display: "swap",
+  preload: false,
 });
+
+const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||((t!=="light")&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark");else document.documentElement.classList.remove("dark")}catch(e){}})()`;
 
 export const metadata = {
   title: "Vanuja Karunaratne | Portfolio",
-  description: "Personal Portfolio of Vanuja Karunaratne - Full-Stack Developer & DevOps Engineer",
+  description:
+    "Personal Portfolio of Vanuja Karunaratne - Full-Stack Developer & DevOps Engineer",
   authors: [{ name: "Vanuja Karunaratne" }],
   keywords: [
     "Vanuja Karunaratne",
@@ -29,7 +34,7 @@ export const metadata = {
     "SLT-MOBITEL PLC",
     "EasyCase",
     "ScaleLab",
-    "Sri Lanka"
+    "Sri Lanka",
   ],
   robots: {
     index: true,
@@ -40,7 +45,8 @@ export const metadata = {
   },
   openGraph: {
     title: "Vanuja Karunaratne | Portfolio",
-    description: "DevOps Intern at SLT-MOBITEL PLC & Computer Engineering student. Automation, cloud systems, and infrastructure builder.",
+    description:
+      "DevOps Intern at SLT-MOBITEL PLC & Computer Engineering student. Automation, cloud systems, and infrastructure builder.",
     url: "/",
     siteName: "Vanuja Karunaratne Portfolio",
     images: [
@@ -57,7 +63,8 @@ export const metadata = {
   twitter: {
     card: "summary_large_image",
     title: "Vanuja Karunaratne | Portfolio",
-    description: "DevOps Intern at SLT-MOBITEL PLC & Computer Engineering student. Automation, cloud systems, and infrastructure builder.",
+    description:
+      "DevOps Intern at SLT-MOBITEL PLC & Computer Engineering student. Automation, cloud systems, and infrastructure builder.",
     images: ["/og-image.png"],
   },
 };
@@ -66,12 +73,17 @@ export default function RootLayout({ children }) {
   return (
     <html
       lang="en"
+      suppressHydrationWarning
       className={`${geistSans.variable} ${geistMono.variable} h-full antialiased`}
     >
-      <body className="min-h-full flex flex-col">
-        {children}
-        <ToastProvider />
-      </body>
+      <head>
+        <script
+          dangerouslySetInnerHTML={{
+            __html: THEME_INIT_SCRIPT,
+          }}
+        />
+      </head>
+      <body className="min-h-full flex flex-col">{children}</body>
     </html>
   );
 }

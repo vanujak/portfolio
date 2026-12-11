@@ -1,7 +1,11 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
-import { sileo } from "sileo";
+import dynamic from "next/dynamic";
+
+const LazyToastProvider = dynamic(() => import("./ToastProvider"), {
+  ssr: false,
+});
 
 export default function Contact() {
   const socialLinks = {
@@ -19,7 +23,14 @@ export default function Contact() {
     website: "",
   });
   const [isSending, setIsSending] = useState(false);
+  const [toastReady, setToastReady] = useState(false);
   const formLoadedAtRef = useRef(0);
+
+  const ensureToastLoaded = () => {
+    if (!toastReady) {
+      setToastReady(true);
+    }
+  };
 
   useEffect(() => {
     formLoadedAtRef.current = Date.now();
@@ -56,6 +67,17 @@ export default function Contact() {
     };
 
     try {
+      const wasToastMounted = toastReady;
+      if (!wasToastMounted) {
+        setToastReady(true);
+      }
+      const { sileo } = await import("sileo");
+      if (!wasToastMounted) {
+        await new Promise((resolve) =>
+          requestAnimationFrame(() => requestAnimationFrame(resolve)),
+        );
+      }
+
       await sileo.promise(sendMessageRequest, {
         loading: {
           title: "Sending message",
@@ -116,7 +138,8 @@ export default function Contact() {
   };
 
   return (
-    <section id="contact" className="py-5 sm:py-14 lg:py-16 bg-transparent">
+    <section id="contact" className="cv-auto py-5 sm:py-14 lg:py-16 bg-transparent">
+      {toastReady && <LazyToastProvider />}
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto mb-3.5 sm:mb-10">
           <span className="text-xs uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400">
@@ -248,6 +271,8 @@ export default function Contact() {
           <div className="lg:col-span-7 lg:row-span-2">
             <form
               onSubmit={handleSubmit}
+              onFocusCapture={ensureToastLoaded}
+              onPointerEnter={ensureToastLoaded}
               className="relative bg-background-secondary border border-zinc-200/70 dark:border-zinc-800/70 rounded-2xl p-3 sm:p-6 space-y-2.5 sm:space-y-4"
             >
               {/* Hidden honeypot field for automated spam bots */}

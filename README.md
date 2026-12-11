@@ -34,7 +34,7 @@ portfolio/
 ├── public/              # Static media assets (PDF CV, screenshots, logos)
 │   ├── certificates/    # Certified credentials PDFs
 │   ├── experience/      # Company logos (e.g., slt.webp)
-│   └── projects/        # Featured screenshots (e.g., easycase.png)
+│   └── projects/        # Featured screenshots (e.g., easycase.webp)
 └── src/
     ├── app/             # Next.js App Router root layout & global styling
     └── components/      # UI Modular Components

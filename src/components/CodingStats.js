@@ -1,11 +1,12 @@
 "use client";
 
-import { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo, useRef } from "react";
 import Image from "next/image";
 
 const HEATMAP_WEEKS = 36;
 const HEATMAP_MOBILE_WEEKS = 24;
 const GITHUB_STALE_MS = 5 * 60 * 1000;
+const LEETCODE_STALE_MS = 3 * 60 * 1000;
 
 const HEATMAP_LEVEL_CLASSES = [
   "bg-zinc-200/80 dark:bg-zinc-800/80",
@@ -60,13 +61,40 @@ export default function CodingStats({
   githubBuildData = null,
   leetcodeBuildData = null,
 }) {
+  const sectionRef = useRef(null);
+  const [isNearViewport, setIsNearViewport] = useState(false);
   const [githubData, setGithubData] = useState(githubBuildData);
   const [hoveredDay, setHoveredDay] = useState(null);
   const [failedAvatarSrc, setFailedAvatarSrc] = useState(null);
   const [leetcodeData, setLeetcodeData] = useState(leetcodeBuildData);
   const [activePlatform, setActivePlatform] = useState("github");
 
+  // Defer live stats revalidation until the user scrolls near #coding-stats
   useEffect(() => {
+    if (isNearViewport) return;
+    const node = sectionRef.current;
+    if (!node || typeof IntersectionObserver === "undefined") {
+      setIsNearViewport(true);
+      return;
+    }
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          setIsNearViewport(true);
+          observer.disconnect();
+        }
+      },
+      { rootMargin: "300px 0px" },
+    );
+
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [isNearViewport]);
+
+  useEffect(() => {
+    if (!isNearViewport) return;
+
     const controller = new AbortController();
 
     const fetchLiveStats = async (endpoint, setter, allowPartial = false) => {
@@ -95,7 +123,6 @@ export default function CodingStats({
       }
     };
 
-    // Refresh GitHub client-side if SSR fell back or its ISR snapshot is older than 5 minutes.
     const ghFetchedAt = githubBuildData?.fetchedAt
       ? Date.parse(githubBuildData.fetchedAt)
       : NaN;
@@ -108,14 +135,28 @@ export default function CodingStats({
       fetchLiveStats("/api/github", setGithubData, !githubBuildData?.isLive);
     }
 
-    // Always revalidate LeetCode client-side so newly solved problems reflect immediately
-    // even when the initial HTML came from an earlier ISR snapshot.
-    fetchLiveStats("/api/leetcode", setLeetcodeData, false);
+    const lcFetchedAt = leetcodeBuildData?.fetchedAt
+      ? Date.parse(leetcodeBuildData.fetchedAt)
+      : NaN;
+    const shouldRefreshLeetcode =
+      !leetcodeBuildData?.isLive ||
+      !Number.isFinite(lcFetchedAt) ||
+      Date.now() - lcFetchedAt > LEETCODE_STALE_MS;
+
+    if (shouldRefreshLeetcode) {
+      fetchLiveStats("/api/leetcode", setLeetcodeData, false);
+    }
 
     return () => {
       controller.abort();
     };
-  }, [githubBuildData?.isLive, githubBuildData?.fetchedAt]);
+  }, [
+    isNearViewport,
+    githubBuildData?.isLive,
+    githubBuildData?.fetchedAt,
+    leetcodeBuildData?.isLive,
+    leetcodeBuildData?.fetchedAt,
+  ]);
 
   // Normalized GitHub metrics from server-side /api/github pipeline
   const ghStats = {
@@ -250,7 +291,11 @@ export default function CodingStats({
         : `#${lcStats.ranking.toLocaleString()}`;
 
   return (
-    <section id="coding-stats" className="py-5 sm:py-14 lg:py-16 bg-transparent">
+    <section
+      ref={sectionRef}
+      id="coding-stats"
+      className="cv-auto py-5 sm:py-14 lg:py-16 bg-transparent"
+    >
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         {/* Section Header */}
         <div className="text-center max-w-2xl mx-auto mb-3.5 sm:mb-10">
