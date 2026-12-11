@@ -64,32 +64,40 @@ export default function CodingStats({
   const [activePlatform, setActivePlatform] = useState("github");
 
   useEffect(() => {
-    let isMounted = true;
+    const controller = new AbortController();
 
-    // Both GitHub & LeetCode hydrate server-side with 1h ISR.
-    // Only retry via same-origin Next.js routes if initial SSR data wasn't live.
-    const hydrateIfNeeded = async (initialIsLive, endpoint, setter) => {
-      if (initialIsLive) return;
+    const fetchLiveStats = async (endpoint, setter) => {
       try {
-        const res = await fetch(endpoint);
+        const res = await fetch(endpoint, {
+          cache: "no-store",
+          signal: controller.signal,
+        });
         if (res.ok) {
           const fresh = await res.json();
-          if (isMounted && fresh?.isLive) {
+          if (!controller.signal.aborted && fresh?.isLive) {
             setter(fresh);
           }
         }
       } catch (err) {
-        console.warn(`Failed to hydrate stats from ${endpoint}:`, err);
+        if (err?.name !== "AbortError") {
+          console.warn(`Failed to hydrate stats from ${endpoint}:`, err);
+        }
       }
     };
 
-    hydrateIfNeeded(githubBuildData?.isLive, "/api/github", setGithubData);
-    hydrateIfNeeded(leetcodeBuildData?.isLive, "/api/leetcode", setLeetcodeData);
+    // GitHub hydrates server-side with 1h ISR; retry client-side only if SSR fell back.
+    if (!githubBuildData?.isLive) {
+      fetchLiveStats("/api/github", setGithubData);
+    }
+
+    // Always revalidate LeetCode client-side so newly solved problems reflect immediately
+    // even when the initial HTML came from an earlier ISR snapshot.
+    fetchLiveStats("/api/leetcode", setLeetcodeData);
 
     return () => {
-      isMounted = false;
+      controller.abort();
     };
-  }, [githubBuildData?.isLive, leetcodeBuildData?.isLive]);
+  }, [githubBuildData?.isLive]);
 
   // Normalized GitHub metrics from server-side /api/github pipeline
   const ghStats = {
@@ -138,10 +146,10 @@ export default function CodingStats({
     easySolved: leetcodeData?.easySolved ?? 0,
     mediumSolved: leetcodeData?.mediumSolved ?? 0,
     hardSolved: leetcodeData?.hardSolved ?? 0,
-    totalQuestions: leetcodeData?.totalQuestions ?? 4115,
-    totalEasy: leetcodeData?.totalEasy ?? 976,
-    totalMedium: leetcodeData?.totalMedium ?? 2148,
-    totalHard: leetcodeData?.totalHard ?? 991,
+    totalQuestions: leetcodeData?.totalQuestions ?? 4138,
+    totalEasy: leetcodeData?.totalEasy ?? 979,
+    totalMedium: leetcodeData?.totalMedium ?? 2160,
+    totalHard: leetcodeData?.totalHard ?? 999,
     ranking: leetcodeData?.ranking ?? null,
     acceptanceRate: leetcodeData?.acceptanceRate ?? 0,
     currentStreak: leetcodeData?.currentStreak ?? 0,
@@ -170,7 +178,7 @@ export default function CodingStats({
     {
       label: "Easy",
       solved: lcStats.easySolved,
-      total: lcStats.totalEasy || 976,
+      total: lcStats.totalEasy || 979,
       pct:
         lcSolvedTotal > 0
           ? Math.round((lcStats.easySolved / lcSolvedTotal) * 100)
@@ -182,7 +190,7 @@ export default function CodingStats({
     {
       label: "Medium",
       solved: lcStats.mediumSolved,
-      total: lcStats.totalMedium || 2148,
+      total: lcStats.totalMedium || 2160,
       pct:
         lcSolvedTotal > 0
           ? Math.round((lcStats.mediumSolved / lcSolvedTotal) * 100)
@@ -194,7 +202,7 @@ export default function CodingStats({
     {
       label: "Hard",
       solved: lcStats.hardSolved,
-      total: lcStats.totalHard || 991,
+      total: lcStats.totalHard || 999,
       pct:
         lcSolvedTotal > 0
           ? Math.round((lcStats.hardSolved / lcSolvedTotal) * 100)

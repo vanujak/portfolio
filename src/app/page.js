@@ -12,7 +12,7 @@ import Footer from "@/components/Footer";
 import { getGithubStats } from "@/lib/github";
 import { getLeetcodeStats } from "@/lib/leetcode";
 
-export const revalidate = 3600;
+export const revalidate = 300;
 
 async function getStatsData() {
   const [githubBuildData, leetcodeBuildData] = await Promise.all([
