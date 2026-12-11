@@ -31,6 +31,7 @@ export const PROFILE = {
   telegramUrl: "https://t.me/vanujak",
   discordHandle: "vanujak",
   terminalHost: "vanuja@devops-node",
+  cvUrl: "/Vanuja_Karunaratne_CV.pdf",
 };
 
 export const SOCIAL_LINKS = {
@@ -43,12 +44,13 @@ export const SOCIAL_LINKS = {
 };
 
 export const HERO_CONTENT = {
-  eyebrow: "Cloud, DevOps & MLOps Engineering",
   headlinePrefix: "Building Reliable",
   headlineAccent: "Cloud & DevOps Solutions",
   summary:
-    "Hi, I'm Vanuja Karunaratne, a Computer Engineering undergraduate at the University of Ruhuna. I am passionate about DevOps, automated cloud infrastructure, and MLOps, focusing on streamlining software delivery.",
-  mobileStack: "Docker • Terraform • Jenkins • Ansible • AWS • MLOps",
+    "A Computer Engineering undergraduate at the University of Ruhuna, passionate about DevOps, automated cloud infrastructure, and MLOps, focusing on streamlining software delivery.",
+  mobileSummary:
+    "Computer Engineering undergraduate at the University of Ruhuna, automating cloud infrastructure, CI/CD pipelines, and MLOps workflows.",
+  mobileStack: "Docker · Terraform · Jenkins · Ansible · AWS",
 };
 
 export const ABOUT_STATS = [

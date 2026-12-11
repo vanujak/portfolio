@@ -8,9 +8,61 @@ const QUICK_COMMANDS = [
   "skills",
   "projects",
   "contact",
+  "cv",
   "secret",
   "clear",
 ];
+
+function HeroCtas({ className = "" }) {
+  return (
+    <div
+      className={`grid grid-cols-2 w-full max-w-sm gap-2.5 sm:flex sm:w-auto sm:max-w-none sm:items-center sm:justify-center sm:gap-3 ${className}`}
+    >
+      <a
+        href="#projects"
+        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:px-5 rounded-full text-sm font-semibold text-white bg-indigo-600 hover:bg-indigo-500 shadow-md transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        View Projects
+        <svg
+          className="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.2}
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3"
+          />
+        </svg>
+      </a>
+      <a
+        href={PROFILE.cvUrl}
+        download="Vanuja_Karunaratne_CV.pdf"
+        className="inline-flex items-center justify-center gap-1.5 px-4 py-2.5 sm:px-5 rounded-full text-sm font-semibold text-zinc-800 dark:text-zinc-100 bg-background border border-zinc-300 dark:border-zinc-700 hover:border-indigo-500/60 hover:text-indigo-600 dark:hover:text-indigo-400 shadow-xs transition-colors focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400 focus-visible:ring-offset-2 focus-visible:ring-offset-background"
+      >
+        <svg
+          className="w-4 h-4"
+          fill="none"
+          stroke="currentColor"
+          strokeWidth={2.2}
+          viewBox="0 0 24 24"
+          aria-hidden="true"
+        >
+          <path
+            strokeLinecap="round"
+            strokeLinejoin="round"
+            d="M3 16.5v2.25A2.25 2.25 0 005.25 21h13.5A2.25 2.25 0 0021 18.75V16.5M16.5 12L12 16.5m0 0L7.5 12m4.5 4.5V3"
+          />
+        </svg>
+        Download CV
+        <span className="sr-only"> (PDF)</span>
+      </a>
+    </div>
+  );
+}
 
 function StaticTerminalFallback() {
   return (
@@ -38,12 +90,15 @@ function StaticTerminalFallback() {
           {PROFILE.terminalHost}:~$ whoami
         </div>
         <div className="py-1 pl-3 border-l-2 border-emerald-500/60 space-y-2 max-w-3xl">
-          <h1 className="text-lg sm:text-xl font-bold text-zinc-50 tracking-tight">
-            {HERO_CONTENT.headlinePrefix}{" "}
-            <span className="text-emerald-400">
-              {HERO_CONTENT.headlineAccent}
-            </span>
-          </h1>
+          <p className="text-2xl font-bold text-zinc-50 tracking-tight">
+            {PROFILE.name}
+          </p>
+          <p className="text-base font-semibold text-emerald-400">
+            {PROFILE.jobTitle}
+          </p>
+          <p className="text-sm font-semibold text-zinc-200">
+            {HERO_CONTENT.headlinePrefix} {HERO_CONTENT.headlineAccent}
+          </p>
           <p className="text-sm text-zinc-300 leading-relaxed">
             {HERO_CONTENT.summary}
           </p>
@@ -91,30 +146,31 @@ export default function Hero() {
   return (
     <section className="relative flex items-center justify-center pt-21 pb-5 sm:pt-28 sm:pb-14 lg:pt-28 lg:pb-16 overflow-hidden isolate">
       <div className="max-w-6xl mx-auto px-4 sm:px-6 w-full">
-        {/* =========================================================
-            MOBILE & TABLET VIEW (< 1024px): Clean Typographic Hero
-           ========================================================= */}
-        <div className="flex lg:hidden flex-col items-center text-center">
-          <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/60 text-indigo-600 dark:text-indigo-400 text-xs font-semibold mb-2.5 sm:mb-4">
-            <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            {HERO_CONTENT.eyebrow}
-          </div>
-
-          <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50 mb-2 sm:mb-4 leading-tight text-balance">
-            {HERO_CONTENT.headlinePrefix}
-            <br />
-            <span className="text-indigo-600 dark:text-indigo-400">
-              {HERO_CONTENT.headlineAccent}
+        <div className="flex flex-col items-center text-center">
+          {/* Single page-level <h1>: visible on mobile & tablet, mirrored visually by the terminal banner on desktop */}
+          <h1 className="lg:sr-only mb-3 sm:mb-4 text-balance">
+            <span className="block text-[2.5rem] sm:text-6xl font-extrabold tracking-tight leading-[1.1] text-zinc-900 dark:text-zinc-50">
+              {PROFILE.name}
+            </span>
+            <span className="sr-only"> — </span>
+            <span className="block mt-2 text-lg sm:text-2xl font-bold tracking-tight text-indigo-600 dark:text-indigo-400">
+              {PROFILE.jobTitle}
             </span>
           </h1>
 
-          <p className="text-sm sm:text-lg text-zinc-600 dark:text-zinc-400 max-w-xl mb-3 sm:mb-5 leading-relaxed text-pretty">
-            {HERO_CONTENT.summary}
-          </p>
+          {/* =========================================================
+              MOBILE & TABLET VIEW (< 1024px): Clean Typographic Hero
+             ========================================================= */}
+          <div className="flex lg:hidden flex-col items-center w-full">
+            <p className="text-[15px] sm:text-lg text-zinc-600 dark:text-zinc-400 max-w-md sm:max-w-xl mb-5 sm:mb-6 leading-relaxed text-pretty">
+              {HERO_CONTENT.mobileSummary}
+            </p>
 
-          <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 font-mono text-[11px] sm:text-xs text-zinc-300 max-w-full overflow-x-auto shadow-xs">
-            <span className="text-emerald-400 font-bold shrink-0">$</span>
-            <span className="truncate">{HERO_CONTENT.mobileStack}</span>
+            <HeroCtas className="mb-4 sm:mb-5" />
+
+            <p className="text-xs font-medium text-zinc-500 dark:text-zinc-500">
+              {HERO_CONTENT.mobileStack}
+            </p>
           </div>
         </div>
 
@@ -128,6 +184,8 @@ export default function Hero() {
               <StaticTerminalFallback />
             </HeroTerminalSlot>
           </div>
+
+          <HeroCtas className="mt-6" />
         </div>
       </div>
     </section>

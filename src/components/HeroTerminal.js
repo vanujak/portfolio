@@ -24,6 +24,7 @@ export const QUICK_COMMANDS = [
   "skills",
   "projects",
   "contact",
+  "cv",
   "secret",
   "clear",
 ];
@@ -86,6 +87,7 @@ export default function HeroTerminal() {
         "  [skills]          - DevOps, Cloud, and Backend tech stack\n" +
         "  [projects]        - Featured engineering projects\n" +
         "  [contact]         - Direct communication channels\n" +
+        "  [cv]              - Open my CV / resume (PDF)\n" +
         "  [open <section>]  - Jump to section (about, experience, projects, certs, stats, skills, contact)\n" +
         "  [secret]          - Fun trivia!\n" +
         "  [clear]           - Clear terminal screen (or press Ctrl+L)\n" +
@@ -113,6 +115,9 @@ export default function HeroTerminal() {
         `Email    : ${PROFILE.email}\n` +
         `Telegram : t.me/vanujak (${PROFILE.telegramHandle})\n` +
         `Discord  : ${PROFILE.discordHandle}`;
+    } else if (cleanCmd === "cv" || cleanCmd === "resume") {
+      window.open(PROFILE.cvUrl, "_blank", "noopener,noreferrer");
+      reply = `Opening ${PROFILE.cvUrl} in a new tab...`;
     } else if (cleanCmd === "secret") {
       reply =
         "Law & Code: Did you know? Vanuja is also studying Law! He is on hold at Sri Lanka Law College, balancing software architectures with legal frameworks.";
@@ -225,8 +230,6 @@ export default function HeroTerminal() {
     inputRef.current?.focus({ preventScroll: true });
   };
 
-  const firstBannerIndex = history.findIndex((item) => item.type === "banner");
-
   return (
     <div
       onClick={focusInput}
@@ -260,18 +263,20 @@ export default function HeroTerminal() {
       >
         {history.map((log, idx) => {
           if (log.type === "banner") {
-            const HeadingTag = idx === firstBannerIndex ? "h1" : "div";
             return (
               <div
                 key={idx}
                 className="py-1 pl-3 border-l-2 border-emerald-500/60 space-y-2 max-w-3xl"
               >
-                <HeadingTag className="text-lg sm:text-xl font-bold text-zinc-50 tracking-tight">
-                  {HERO_CONTENT.headlinePrefix}{" "}
-                  <span className="text-emerald-400">
-                    {HERO_CONTENT.headlineAccent}
-                  </span>
-                </HeadingTag>
+                <p className="text-2xl font-bold text-zinc-50 tracking-tight">
+                  {PROFILE.name}
+                </p>
+                <p className="text-base font-semibold text-emerald-400">
+                  {PROFILE.jobTitle}
+                </p>
+                <p className="text-sm font-semibold text-zinc-200">
+                  {HERO_CONTENT.headlinePrefix} {HERO_CONTENT.headlineAccent}
+                </p>
 
                 <p className="text-sm text-zinc-300 leading-relaxed">
                   {HERO_CONTENT.summary}
