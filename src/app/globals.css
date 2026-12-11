@@ -108,6 +108,26 @@ body {
   background: var(--scrollbar-thumb-hover);
 }
 
+/* Center-align Sileo toast pill content, description text, and action button */
+[data-sileo-viewport] {
+  z-index: 65;
+}
+
+[data-sileo-viewport][data-position$="center"] [data-sileo-header] {
+  width: var(--_pw);
+  justify-content: center;
+}
+
+[data-sileo-viewport][data-position$="center"] [data-sileo-description] {
+  text-align: center;
+}
+
+[data-sileo-viewport][data-position$="center"] [data-sileo-button] {
+  margin-left: auto;
+  margin-right: auto;
+  width: fit-content;
+}
+
 @media (prefers-reduced-motion: reduce) {
   html {
     scroll-behavior: auto;
