@@ -266,11 +266,14 @@ export async function POST(request) {
       );
     }
 
-    const gmailUser = process.env.GMAIL_USER;
-    const gmailAppPassword = process.env.GMAIL_APP_PASSWORD;
+    const icloudUser = process.env.ICLOUD_USER?.trim();
+    const icloudAppPassword = process.env.ICLOUD_APP_PASSWORD?.trim();
+    const fromEmail = process.env.FROM_EMAIL?.trim();
 
-    if (!gmailUser || !gmailAppPassword) {
-      console.error("Missing GMAIL_USER or GMAIL_APP_PASSWORD env variables.");
+    if (!icloudUser || !icloudAppPassword || !fromEmail) {
+      console.error(
+        "Missing ICLOUD_USER, ICLOUD_APP_PASSWORD, or FROM_EMAIL env variables.",
+      );
       return NextResponse.json(
         { error: "Email service is currently misconfigured." },
         { status: 500, headers: responseHeaders },
@@ -282,20 +285,24 @@ export async function POST(request) {
     const safeEmail = escapeHtml(rawEmail);
     const safeMessageHtml = escapeHtml(rawMessage).replace(/\r?\n/g, "<br>");
 
-    // Create Transporter
+    // Create iCloud+ SMTP Transporter
     const transporter = nodemailer.createTransport({
-      service: "gmail",
+      host: "smtp.mail.me.com",
+      port: 587,
+      secure: false, // Upgrades to TLS via STARTTLS
+      requireTLS: true,
       auth: {
-        user: gmailUser,
-        pass: gmailAppPassword,
+        user: icloudUser,
+        pass: icloudAppPassword,
       },
     });
 
-    const destinationEmail = process.env.NOTIFICATION_EMAIL || gmailUser;
+    const destinationEmail =
+      process.env.NOTIFICATION_EMAIL?.trim() || fromEmail;
 
     // 1. Send notification to the portfolio owner
     const adminMailPromise = transporter.sendMail({
-      from: `"Portfolio Contact Form" <${gmailUser}>`,
+      from: `"Portfolio Contact Form" <${fromEmail}>`,
       to: destinationEmail,
       subject: `New Portfolio Message from ${rawName}`,
       replyTo: rawEmail,
@@ -316,7 +323,7 @@ export async function POST(request) {
     // 2. Send auto-reply to the visitor
     const visitorSubject = "Thank you for reaching out!";
     const visitorMailPromise = transporter.sendMail({
-      from: `"Vanuja Karunaratne" <${gmailUser}>`,
+      from: `"Vanuja Karunaratne" <${fromEmail}>`,
       to: rawEmail,
       subject: visitorSubject,
       text: `Hi ${rawName},\n\nThanks for reaching out! I've received your message and will get back to you soon.\n\nBest regards,\nVanuja Karunaratne`,
