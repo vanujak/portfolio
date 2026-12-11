@@ -15,6 +15,12 @@ import { getLeetcodeStats } from "@/lib/leetcode";
 
 export const revalidate = 300;
 
+export const metadata = {
+  alternates: {
+    canonical: "/",
+  },
+};
+
 function formatLastUpdated(isoDate) {
   const parsed = isoDate ? new Date(isoDate) : new Date();
   const validDate = Number.isNaN(parsed.getTime()) ? new Date() : parsed;

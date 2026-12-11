@@ -11,8 +11,72 @@ for (const name of Object.keys(interfaces)) {
   }
 }
 
+const isDev = process.env.NODE_ENV === "development";
+
+let extraConnectOrigin = "";
+if (process.env.NEXT_PUBLIC_API_URL) {
+  try {
+    extraConnectOrigin = ` ${new URL(process.env.NEXT_PUBLIC_API_URL).origin}`;
+  } catch {
+    // Relative path or invalid URL; covered by 'self'
+  }
+}
+
+function buildCsp({ allowPdfObjects = false } = {}) {
+  const directives = [
+    "default-src 'self'",
+    `script-src 'self' 'unsafe-inline'${isDev ? " 'unsafe-eval'" : ""}`,
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' blob: data: https://images.credly.com https://avatars.githubusercontent.com https://github.com",
+    "font-src 'self' data:",
+    `connect-src 'self'${extraConnectOrigin}${isDev ? " ws: wss:" : ""}`,
+    `object-src ${allowPdfObjects ? "'self'" : "'none'"}`,
+    "base-uri 'self'",
+    "form-action 'self'",
+    `frame-ancestors ${allowPdfObjects ? "'self'" : "'none'"}`,
+  ];
+
+  if (!isDev) {
+    directives.push("upgrade-insecure-requests");
+  }
+
+  return directives.join("; ");
+}
+
+const baseSecurityHeaders = [
+  {
+    key: "Content-Security-Policy",
+    value: buildCsp(),
+  },
+  {
+    key: "X-Content-Type-Options",
+    value: "nosniff",
+  },
+  {
+    key: "Referrer-Policy",
+    value: "strict-origin-when-cross-origin",
+  },
+  {
+    key: "X-Frame-Options",
+    value: "DENY",
+  },
+  {
+    key: "Permissions-Policy",
+    value: "camera=(), microphone=(), geolocation=(), browsing-topics=()",
+  },
+  ...(!isDev
+    ? [
+        {
+          key: "Strict-Transport-Security",
+          value: "max-age=63072000; includeSubDomains",
+        },
+      ]
+    : []),
+];
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
+  poweredByHeader: false,
   allowedDevOrigins: localOrigins,
   images: {
     formats: ['image/avif', 'image/webp'],
@@ -31,6 +95,28 @@ const nextConfig = {
         hostname: 'github.com',
       },
     ],
+  },
+  async headers() {
+    return [
+      {
+        source: '/:path*',
+        headers: baseSecurityHeaders,
+      },
+      {
+        // Allow Chromium's built-in PDF viewer to render static PDFs directly
+        source: '/:path*.pdf',
+        headers: [
+          {
+            key: "Content-Security-Policy",
+            value: buildCsp({ allowPdfObjects: true }),
+          },
+          {
+            key: "X-Frame-Options",
+            value: "SAMEORIGIN",
+          },
+        ],
+      },
+    ];
   },
 };
 

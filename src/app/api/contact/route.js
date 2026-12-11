@@ -9,6 +9,7 @@ import {
 const RATE_LIMIT_MAX = 3;
 const RATE_LIMIT_WINDOW_MS = 15 * 60 * 1000; // 15 minutes
 const MIN_FORM_FILL_MS = 2000; // 2 seconds
+const MIN_VALID_TIMESTAMP_MS = 1_700_000_000_000; // Nov 2023 lower bound
 
 const NAME_MIN_LENGTH = 2;
 const NAME_MAX_LENGTH = 100;
@@ -18,6 +19,85 @@ const MESSAGE_MAX_LENGTH = 2000;
 
 const EMAIL_REGEX = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 const CRLF_REGEX = /[\r\n]/;
+const URL_LIKE_REGEX = /(https?:\/\/|www\.)/i;
+
+const DEFAULT_ALLOWED_ORIGINS = [
+  "https://vanuja.com",
+  "https://www.vanuja.com",
+];
+
+function getAllowedOrigins() {
+  const origins = new Set(DEFAULT_ALLOWED_ORIGINS);
+  const envOrigins = [
+    process.env.NEXT_PUBLIC_SITE_URL,
+    ...(process.env.ALLOWED_ORIGINS?.split(",") || []),
+  ];
+
+  for (const raw of envOrigins) {
+    const trimmed = raw?.trim();
+    if (!trimmed) continue;
+    try {
+      origins.add(new URL(trimmed).origin);
+    } catch {
+      // Ignore malformed env origin entries
+    }
+  }
+
+  return origins;
+}
+
+function isAllowedOrigin(request, originHeader) {
+  if (!originHeader) return true;
+
+  let originUrl;
+  try {
+    originUrl = new URL(originHeader);
+  } catch {
+    return false;
+  }
+
+  if (getAllowedOrigins().has(originUrl.origin)) {
+    return true;
+  }
+
+  // Allow same-origin requests (covers Vercel previews and LAN mobile dev testing)
+  const forwardedHost = request.headers
+    .get("x-forwarded-host")
+    ?.split(",")[0]
+    ?.trim()
+    .toLowerCase();
+  const host = (forwardedHost || request.headers.get("host") || "")
+    .trim()
+    .toLowerCase();
+
+  if (host && originUrl.host.toLowerCase() === host) {
+    if (process.env.NODE_ENV !== "production") {
+      return originUrl.protocol === "http:" || originUrl.protocol === "https:";
+    }
+    const isLocalhost =
+      originUrl.hostname === "localhost" || originUrl.hostname === "127.0.0.1";
+    return originUrl.protocol === "https:" || isLocalhost;
+  }
+
+  return false;
+}
+
+function buildCorsHeaders(originHeader, originAllowed) {
+  const headers = {
+    Vary: "Origin",
+    "Cache-Control": "no-store",
+    "Access-Control-Allow-Methods": "POST, OPTIONS",
+    "Access-Control-Allow-Headers": "Content-Type",
+    "Access-Control-Expose-Headers":
+      "Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset",
+  };
+
+  if (originHeader && originAllowed) {
+    headers["Access-Control-Allow-Origin"] = originHeader;
+  }
+
+  return headers;
+}
 
 function escapeHtml(value) {
   return String(value)
@@ -36,7 +116,7 @@ function formatRetryDuration(seconds) {
   return `${minutes} minute${minutes === 1 ? "" : "s"}`;
 }
 
-function getAutoReplyTemplate(safeName, safeMessageHtml) {
+function getAutoReplyTemplate(safeGreetingName) {
   return `<!DOCTYPE html>
 <html lang="en">
 <head>
@@ -45,43 +125,51 @@ function getAutoReplyTemplate(safeName, safeMessageHtml) {
 </head>
 <body style="margin:0;padding:24px 16px;font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',Roboto,Helvetica,Arial,sans-serif;color:#1e293b;line-height:1.6;">
 <div style="max-width:560px;margin:0 auto;">
-<p style="margin:0 0 16px;">Hi ${safeName},</p>
+<p style="margin:0 0 16px;">Hi ${safeGreetingName},</p>
 <p style="margin:0 0 16px;">Thanks for reaching out through my website. I have received your message and will review it and get back to you as soon as I can.</p>
-${
-  safeMessageHtml
-    ? `<blockquote style="margin:0 0 20px;padding:12px 16px;border-left:3px solid #6366f1;background:#f8fafc;color:#334155;">${safeMessageHtml}</blockquote>`
-    : ""
-}
-<p style="margin:0 0 16px;">If you want to add anything else, feel free to reply directly to this email.</p>
+<p style="margin:0 0 16px;">If you want to add anything else, feel free to reply directly to this email. If you didn&rsquo;t submit this inquiry, you can safely ignore this message.</p>
 <p style="margin:0;">Best regards,<br><strong>Vanuja Karunaratne</strong><br><a href="https://vanuja.com" style="color:#4f46e5;text-decoration:none;">vanuja.com</a></p>
 </div>
 </body>
 </html>`;
 }
 
-const corsHeaders = {
-  "Access-Control-Allow-Origin": "*",
-  "Access-Control-Allow-Methods": "POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, Authorization",
-  "Access-Control-Expose-Headers":
-    "Retry-After, X-RateLimit-Limit, X-RateLimit-Remaining, X-RateLimit-Reset",
-};
+export async function OPTIONS(request) {
+  const origin = request.headers.get("origin");
+  const allowed = isAllowedOrigin(request, origin);
 
-export async function OPTIONS() {
+  if (origin && !allowed) {
+    return new Response(null, {
+      status: 403,
+      headers: { Vary: "Origin" },
+    });
+  }
+
   return new Response(null, {
     status: 204,
-    headers: corsHeaders,
+    headers: buildCorsHeaders(origin, allowed),
   });
 }
 
 export async function POST(request) {
+  const origin = request.headers.get("origin");
+  const originAllowed = isAllowedOrigin(request, origin);
+
+  if (origin && !originAllowed) {
+    console.warn(`Blocked cross-origin contact request from: ${origin}`);
+    return NextResponse.json(
+      { error: "Origin not allowed." },
+      { status: 403, headers: { Vary: "Origin", "Cache-Control": "no-store" } },
+    );
+  }
+
   const clientIp = getClientIp(request);
   const rateLimit = checkRateLimit(clientIp, {
     limit: RATE_LIMIT_MAX,
     windowMs: RATE_LIMIT_WINDOW_MS,
   });
   const responseHeaders = {
-    ...corsHeaders,
+    ...buildCorsHeaders(origin, originAllowed),
     ...getRateLimitHeaders(rateLimit),
   };
 
@@ -124,20 +212,33 @@ export async function POST(request) {
       );
     }
 
-    // Anti-bot check 2: Form submitted unrealistically fast (< 2 seconds)
-    if (formLoadedAt !== undefined && formLoadedAt !== null) {
-      const loadedAtMs = Number(formLoadedAt);
-      if (
-        Number.isFinite(loadedAtMs) &&
-        loadedAtMs > 0 &&
-        Date.now() - loadedAtMs < MIN_FORM_FILL_MS
-      ) {
-        console.warn(`Blocked fast contact submission from IP: ${clientIp}`);
-        return NextResponse.json(
-          { success: true },
-          { status: 200, headers: responseHeaders },
-        );
-      }
+    // Anti-bot check 2: Require a valid form load timestamp and reject unrealistically fast submits (< 2s)
+    const loadedAtMs = Number(formLoadedAt);
+    if (
+      formLoadedAt === undefined ||
+      formLoadedAt === null ||
+      formLoadedAt === "" ||
+      !Number.isFinite(loadedAtMs) ||
+      loadedAtMs < MIN_VALID_TIMESTAMP_MS
+    ) {
+      console.warn(
+        `Blocked contact submission with missing/invalid form timestamp from IP: ${clientIp}`,
+      );
+      return NextResponse.json(
+        {
+          error:
+            "Invalid form submission. Please refresh the page and try again.",
+        },
+        { status: 400, headers: responseHeaders },
+      );
+    }
+
+    if (Date.now() - loadedAtMs < MIN_FORM_FILL_MS) {
+      console.warn(`Blocked fast contact submission from IP: ${clientIp}`);
+      return NextResponse.json(
+        { success: true },
+        { status: 200, headers: responseHeaders },
+      );
     }
 
     const rawName = typeof body.name === "string" ? body.name.trim() : "";
@@ -207,6 +308,8 @@ export async function POST(request) {
     const safeName = escapeHtml(rawName);
     const safeEmail = escapeHtml(rawEmail);
     const safeMessageHtml = escapeHtml(rawMessage).replace(/\r?\n/g, "<br>");
+    const greetingName = URL_LIKE_REGEX.test(rawName) ? "there" : rawName;
+    const safeGreetingName = escapeHtml(greetingName);
 
     // Create iCloud+ SMTP Transporter
     const transporter = nodemailer.createTransport({
@@ -223,53 +326,59 @@ export async function POST(request) {
     const destinationEmail =
       process.env.NOTIFICATION_EMAIL?.trim() || fromEmail;
 
-    // 1. Send notification to the portfolio owner
-    const adminMailPromise = transporter.sendMail({
-      from: `"Portfolio Contact Form" <${fromEmail}>`,
-      to: destinationEmail,
-      subject: `New Portfolio Message from ${rawName}`,
-      replyTo: rawEmail,
-      text: `You received a new message from your portfolio contact form:\n\nName: ${rawName}\nEmail: ${rawEmail}\nMessage: ${rawMessage}`,
-      html: `
-        <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
-          <h2 style="color: #1e1b4b; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-top: 0;">New Contact Form Submission</h2>
-          <p style="font-size: 15px;"><strong>Name:</strong> ${safeName}</p>
-          <p style="font-size: 15px;"><strong>Email:</strong> <a href="mailto:${safeEmail}">${safeEmail}</a></p>
-          <p style="font-size: 15px; margin-bottom: 5px;"><strong>Message:</strong></p>
-          <div style="background-color: #f1f5f9; padding: 15px; border-radius: 6px; font-size: 14px; line-height: 1.6; color: #334155; font-style: italic; border-left: 4px solid #6366f1;">
-            ${safeMessageHtml}
+    try {
+      // 1. Send notification to the portfolio owner (critical)
+      await transporter.sendMail({
+        from: `"Portfolio Contact Form" <${fromEmail}>`,
+        to: destinationEmail,
+        subject: `New Portfolio Message from ${rawName}`,
+        replyTo: rawEmail,
+        text: `You received a new message from your portfolio contact form:\n\nName: ${rawName}\nEmail: ${rawEmail}\nMessage: ${rawMessage}`,
+        html: `
+          <div style="font-family: sans-serif; max-width: 600px; margin: 0 auto; padding: 20px; border: 1px solid #e2e8f0; border-radius: 8px;">
+            <h2 style="color: #1e1b4b; border-bottom: 2px solid #e2e8f0; padding-bottom: 10px; margin-top: 0;">New Contact Form Submission</h2>
+            <p style="font-size: 15px;"><strong>Name:</strong> ${safeName}</p>
+            <p style="font-size: 15px;"><strong>Email:</strong> <a href="mailto:${safeEmail}">${safeEmail}</a></p>
+            <p style="font-size: 15px; margin-bottom: 5px;"><strong>Message:</strong></p>
+            <div style="background-color: #f1f5f9; padding: 15px; border-radius: 6px; font-size: 14px; line-height: 1.6; color: #334155; font-style: italic; border-left: 4px solid #6366f1;">
+              ${safeMessageHtml}
+            </div>
           </div>
-        </div>
-      `,
-    });
+        `,
+      });
 
-    // 2. Send auto-reply to the visitor
-    const visitorSubject = "Thanks for reaching out";
-    const visitorText = [
-      `Hi ${rawName},`,
-      "",
-      "Thanks for reaching out through my website. I have received your message and will review it and get back to you as soon as I can.",
-      "",
-      `Your message:\n> ${rawMessage.replace(/\r?\n/g, "\n> ")}`,
-      "",
-      "If you want to add anything else, feel free to reply directly to this email.",
-      "",
-      "Best regards,",
-      "Vanuja Karunaratne",
-      "https://vanuja.com",
-    ].join("\n");
+      // 2. Send generic auto-reply to the visitor (best-effort, no user message echo to prevent backscatter)
+      const visitorSubject = "Thanks for reaching out";
+      const visitorText = [
+        `Hi ${greetingName},`,
+        "",
+        "Thanks for reaching out through my website. I have received your message and will review it and get back to you as soon as I can.",
+        "",
+        "If you want to add anything else, feel free to reply directly to this email. If you didn't submit this inquiry, you can safely ignore this message.",
+        "",
+        "Best regards,",
+        "Vanuja Karunaratne",
+        "https://vanuja.com",
+      ].join("\n");
 
-    const visitorMailPromise = transporter.sendMail({
-      from: `"Vanuja Karunaratne" <${fromEmail}>`,
-      to: rawEmail,
-      replyTo: fromEmail,
-      subject: visitorSubject,
-      text: visitorText,
-      html: getAutoReplyTemplate(safeName, safeMessageHtml),
-    });
-
-    // Send both concurrently
-    await Promise.all([adminMailPromise, visitorMailPromise]);
+      try {
+        await transporter.sendMail({
+          from: `"Vanuja Karunaratne" <${fromEmail}>`,
+          to: rawEmail,
+          replyTo: fromEmail,
+          subject: visitorSubject,
+          text: visitorText,
+          html: getAutoReplyTemplate(safeGreetingName),
+        });
+      } catch (autoReplyError) {
+        console.warn(
+          "Contact auto-reply failed (admin email succeeded):",
+          autoReplyError?.message || autoReplyError,
+        );
+      }
+    } finally {
+      transporter.close();
+    }
 
     return NextResponse.json(
       { success: true },

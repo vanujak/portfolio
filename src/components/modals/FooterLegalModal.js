@@ -60,47 +60,62 @@ export default function FooterLegalModal({ activeModal, onClose }) {
           {activeModal === "privacy" ? (
             <>
               <p className="font-semibold text-zinc-800 dark:text-zinc-200">
-                Effective Date: July 9, 2026
+                Effective Date: December 11, 2026
               </p>
               <p>
-                This portfolio website is a showcase constructed using Next.js
-                and styled with Tailwind CSS. I am committed to protecting your
-                online privacy.
-              </p>
-
-              <h4 className="font-bold text-zinc-800 dark:text-zinc-200 mt-4">
-                1. No Collection of Personal Data
-              </h4>
-              <p>
-                This website does not collect, record, track, store, or share
-                any personal identifying information or data of its visitors.
-                There are no cookies, marketing tags, or tracking pixels loaded.
+                This portfolio website is built with Next.js and Tailwind CSS. I
+                collect only the minimal information necessary to handle direct
+                inquiries and protect the site from abuse.
               </p>
 
               <h4 className="font-bold text-zinc-800 dark:text-zinc-200 mt-4">
-                2. Third-Party Integrations
+                1. No Tracking Cookies or Ad Pixels
               </h4>
               <p>
-                This site communicates client-side with public APIs
-                (specifically GitHub and LeetCode) to retrieve coding and
-                contribution statistics. These requests are anonymous and do not
-                transmit or save personal details.
+                This site does not set advertising cookies, marketing tags, or
+                cross-site tracking pixels. Your light/dark theme choice is
+                stored locally in your browser&apos;s{" "}
+                <code className="font-mono text-xs">localStorage</code> and
+                never sent to a server.
               </p>
 
               <h4 className="font-bold text-zinc-800 dark:text-zinc-200 mt-4">
-                3. External Link Routing
+                2. Contact Form Submissions
               </h4>
               <p>
-                I provide outbound links to third-party services (such as
-                GitHub, LinkedIn, and Telegram). Please note that once you leave
-                this site, you are bound by the privacy policies and statements
-                of those respective platforms.
+                When you voluntarily submit the contact form, your name, email
+                address, and message are sent over HTTPS to this site&apos;s
+                server and forwarded via iCloud+ SMTP solely so I can read and
+                respond to your inquiry. Your IP address is processed
+                temporarily in memory for rate limiting and anti-spam
+                protection, and contact details are never sold or shared for
+                marketing.
+              </p>
+
+              <h4 className="font-bold text-zinc-800 dark:text-zinc-200 mt-4">
+                3. Public Coding Metrics
+              </h4>
+              <p>
+                GitHub and LeetCode activity statistics are fetched server-side
+                from public profile endpoints with short-lived caching. Viewing
+                these metrics does not transmit visitor personal information to
+                those platforms.
+              </p>
+
+              <h4 className="font-bold text-zinc-800 dark:text-zinc-200 mt-4">
+                4. External Links
+              </h4>
+              <p>
+                Outbound links to third-party services (such as GitHub,
+                LinkedIn, X, Telegram, Credly, and Udemy) are governed by the
+                privacy policies of those respective platforms once you leave
+                this site.
               </p>
             </>
           ) : (
             <>
               <p className="font-semibold text-zinc-800 dark:text-zinc-200">
-                Last Updated: July 9, 2026
+                Last Updated: December 11, 2026
               </p>
               <p>
                 By accessing and exploring this portfolio, you agree to comply
