@@ -1,34 +1,18 @@
 "use client";
 
-import { useEffect } from "react";
+import Modal from "./Modal";
 
 export default function OfflineDemoModal({ project, onClose }) {
-  useEffect(() => {
-    if (!project) return;
-    document.body.style.overflow = "hidden";
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [project, onClose]);
-
   if (!project) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label="Live Demo Offline"
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+    <Modal
+      isOpen={Boolean(project)}
+      onClose={onClose}
+      labelledBy="offline-demo-modal-title"
+      panelClassName="max-w-md items-center text-center"
     >
-      <div className="absolute inset-0" onClick={onClose} />
-
-      <div className="relative z-10 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 sm:p-8 shadow-2xl flex flex-col items-center text-center">
-        <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/40 flex items-center justify-center text-amber-600 dark:text-amber-400 mb-4">
+        <div className="w-12 h-12 rounded-xl bg-amber-50 dark:bg-amber-950/40 border border-amber-200/60 dark:border-amber-900/40 flex items-center justify-center text-amber-600 dark:text-amber-400 mb-4" aria-hidden="true">
           <svg
             className="w-6 h-6"
             fill="none"
@@ -44,7 +28,10 @@ export default function OfflineDemoModal({ project, onClose }) {
           </svg>
         </div>
 
-        <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-50 mb-2">
+        <h3
+          id="offline-demo-modal-title"
+          className="text-lg font-bold text-zinc-900 dark:text-zinc-50 mb-2"
+        >
           Live Demo Offline
         </h3>
 
@@ -62,11 +49,11 @@ export default function OfflineDemoModal({ project, onClose }) {
             href={project.github}
             target="_blank"
             rel="noopener noreferrer"
-            className="flex-grow inline-flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-5 py-3 rounded-xl shadow-xs transition-colors cursor-pointer"
+            className="flex-grow inline-flex items-center justify-center gap-1.5 bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs px-5 py-3 rounded-xl shadow-xs transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-400"
             onClick={onClose}
           >
             Go to GitHub Repo
-            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24">
+            <svg className="w-4 h-4" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 fillRule="evenodd"
                 clipRule="evenodd"
@@ -77,12 +64,11 @@ export default function OfflineDemoModal({ project, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="inline-flex items-center justify-center bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 font-bold text-xs px-5 py-3 rounded-xl hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer"
+            className="inline-flex items-center justify-center bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-zinc-700 dark:text-zinc-300 font-bold text-xs px-5 py-3 rounded-xl hover:bg-zinc-200 dark:hover:bg-zinc-700 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

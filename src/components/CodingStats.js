@@ -62,12 +62,38 @@ export default function CodingStats({
   leetcodeBuildData = null,
 }) {
   const sectionRef = useRef(null);
+  const tabRefs = useRef({});
+  const heatmapCellRefs = useRef(new Map());
   const [isNearViewport, setIsNearViewport] = useState(false);
   const [githubData, setGithubData] = useState(githubBuildData);
   const [hoveredDay, setHoveredDay] = useState(null);
+  const [selectedDay, setSelectedDay] = useState(null);
   const [failedAvatarSrc, setFailedAvatarSrc] = useState(null);
   const [leetcodeData, setLeetcodeData] = useState(leetcodeBuildData);
   const [activePlatform, setActivePlatform] = useState("github");
+
+  const handlePlatformTabKeyDown = (e) => {
+    const platforms = ["github", "leetcode"];
+    const currentIndex = platforms.indexOf(activePlatform);
+    let nextPlatform = null;
+
+    if (e.key === "ArrowRight" || e.key === "ArrowDown") {
+      nextPlatform = platforms[(currentIndex + 1) % platforms.length];
+    } else if (e.key === "ArrowLeft" || e.key === "ArrowUp") {
+      nextPlatform =
+        platforms[(currentIndex - 1 + platforms.length) % platforms.length];
+    } else if (e.key === "Home") {
+      nextPlatform = platforms[0];
+    } else if (e.key === "End") {
+      nextPlatform = platforms[platforms.length - 1];
+    }
+
+    if (nextPlatform) {
+      e.preventDefault();
+      setActivePlatform(nextPlatform);
+      tabRefs.current[nextPlatform]?.focus();
+    }
+  };
 
   // Defer live stats revalidation until the user scrolls near #coding-stats
   useEffect(() => {
@@ -201,6 +227,50 @@ export default function CodingStats({
     [githubData?.contributions],
   );
 
+  const defaultTabbableDate = useMemo(() => {
+    for (let w = heatmapWeeks.length - 1; w >= 0; w -= 1) {
+      for (let d = 6; d >= 0; d -= 1) {
+        if (heatmapWeeks[w]?.[d]?.date) {
+          return heatmapWeeks[w][d].date;
+        }
+      }
+    }
+    return null;
+  }, [heatmapWeeks]);
+
+  const activeDay = hoveredDay || selectedDay;
+
+  const handleHeatmapCellKeyDown = (e, wIdx, dIdx) => {
+    let nextW = wIdx;
+    let nextD = dIdx;
+
+    if (e.key === "ArrowRight") nextW += 1;
+    else if (e.key === "ArrowLeft") nextW -= 1;
+    else if (e.key === "ArrowDown") nextD += 1;
+    else if (e.key === "ArrowUp") nextD -= 1;
+    else if (e.key === "Escape") {
+      setSelectedDay(null);
+      return;
+    } else {
+      return;
+    }
+
+    e.preventDefault();
+    if (nextD < 0) {
+      nextD = 6;
+      nextW -= 1;
+    } else if (nextD > 6) {
+      nextD = 0;
+      nextW += 1;
+    }
+
+    const target = heatmapWeeks[nextW]?.[nextD];
+    if (target?.date) {
+      setSelectedDay(target);
+      heatmapCellRefs.current.get(target.date)?.focus();
+    }
+  };
+
   const mobileHiddenWeekCount = Math.max(
     0,
     heatmapWeeks.length - HEATMAP_MOBILE_WEEKS,
@@ -318,19 +388,24 @@ export default function CodingStats({
           className="grid grid-cols-2 lg:hidden gap-1.5 p-1 mb-2.5 sm:mb-4 max-w-sm mx-auto rounded-xl bg-background-secondary/80 border border-zinc-200/70 dark:border-zinc-800/70"
         >
           <button
+            ref={(el) => {
+              tabRefs.current.github = el;
+            }}
             type="button"
             role="tab"
             id="tab-github"
+            tabIndex={activePlatform === "github" ? 0 : -1}
             aria-selected={activePlatform === "github"}
             aria-controls="panel-github"
             onClick={() => setActivePlatform("github")}
-            className={`flex items-center justify-center gap-2 py-1.5 sm:py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer ${
+            onKeyDown={handlePlatformTabKeyDown}
+            className={`flex items-center justify-center gap-2 py-1.5 sm:py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
               activePlatform === "github"
                 ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border border-zinc-200/80 dark:border-zinc-700/80 shadow-xs"
-                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 border border-transparent"
+                : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 border border-transparent"
             }`}
           >
-            <svg className="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 24 24">
+            <svg className="w-3.5 h-3.5 shrink-0" fill="currentColor" viewBox="0 0 24 24" aria-hidden="true">
               <path
                 fillRule="evenodd"
                 clipRule="evenodd"
@@ -341,16 +416,21 @@ export default function CodingStats({
           </button>
 
           <button
+            ref={(el) => {
+              tabRefs.current.leetcode = el;
+            }}
             type="button"
             role="tab"
             id="tab-leetcode"
+            tabIndex={activePlatform === "leetcode" ? 0 : -1}
             aria-selected={activePlatform === "leetcode"}
             aria-controls="panel-leetcode"
             onClick={() => setActivePlatform("leetcode")}
-            className={`flex items-center justify-center gap-2 py-1.5 sm:py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer ${
+            onKeyDown={handlePlatformTabKeyDown}
+            className={`flex items-center justify-center gap-2 py-1.5 sm:py-2 px-3 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
               activePlatform === "leetcode"
                 ? "bg-white dark:bg-zinc-900 text-zinc-900 dark:text-zinc-50 border border-zinc-200/80 dark:border-zinc-700/80 shadow-xs"
-                : "text-zinc-500 dark:text-zinc-400 hover:text-zinc-800 dark:hover:text-zinc-200 border border-transparent"
+                : "text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200 border border-transparent"
             }`}
           >
             <svg
@@ -359,6 +439,7 @@ export default function CodingStats({
               stroke="currentColor"
               strokeWidth={2.2}
               viewBox="0 0 24 24"
+              aria-hidden="true"
             >
               <path
                 strokeLinecap="round"
@@ -421,14 +502,17 @@ export default function CodingStats({
               {/* Compact Interactive Contribution Heatmap (36w desktop / 24w mobile) */}
               <div className="bg-background/60 dark:bg-zinc-900/40 border border-zinc-200/50 dark:border-zinc-800/50 rounded-xl p-2 sm:p-3 mb-2.5 sm:mb-3.5">
                 <div className="flex items-center justify-between gap-2 h-4 mb-2">
-                  <span className="text-[11px] text-zinc-600 dark:text-zinc-400 font-medium truncate">
-                    {hoveredDay ? (
+                  <span
+                    aria-live="polite"
+                    className="text-[11px] text-zinc-600 dark:text-zinc-400 font-medium truncate"
+                  >
+                    {activeDay ? (
                       <>
                         <span className="font-bold text-zinc-900 dark:text-zinc-100 tabular-nums">
-                          {hoveredDay.count}{" "}
-                          {hoveredDay.count === 1 ? "contribution" : "contributions"}
+                          {activeDay.count}{" "}
+                          {activeDay.count === 1 ? "contribution" : "contributions"}
                         </span>{" "}
-                        · {formatContributionDate(hoveredDay.date)}
+                        · {formatContributionDate(activeDay.date)}
                       </>
                     ) : (
                       <>
@@ -439,7 +523,10 @@ export default function CodingStats({
                       </>
                     )}
                   </span>
-                  <div className="hidden sm:flex items-center gap-1 shrink-0 text-[10px] text-zinc-400 dark:text-zinc-500">
+                  <div
+                    className="hidden sm:flex items-center gap-1 shrink-0 text-[10px] text-zinc-500 dark:text-zinc-400"
+                    aria-hidden="true"
+                  >
                     <span>Less</span>
                     {HEATMAP_LEVEL_CLASSES.map((cls, lvl) => (
                       <span
@@ -454,8 +541,8 @@ export default function CodingStats({
                 <div
                   className="flex justify-between items-center w-full"
                   onMouseLeave={() => setHoveredDay(null)}
-                  role="img"
-                  aria-label={`GitHub contribution heatmap showing ${ghStats.totalContributions} contributions in the last year`}
+                  role="group"
+                  aria-label={`GitHub contribution heatmap showing ${ghStats.totalContributions} contributions in the last year. Tap or use arrow keys to inspect daily counts.`}
                 >
                   {heatmapWeeks.map((week, wIdx) => (
                     <div
@@ -470,22 +557,58 @@ export default function CodingStats({
                             <span
                               key={dIdx}
                               className="w-[8px] h-[8px] sm:w-[9px] sm:h-[9px] opacity-0 pointer-events-none"
+                              aria-hidden="true"
                             />
                           );
                         }
                         const levelCls =
                           HEATMAP_LEVEL_CLASSES[day.level] ||
                           HEATMAP_LEVEL_CLASSES[0];
+                        if (!day.date) {
+                          return (
+                            <span
+                              key={`${wIdx}-${dIdx}`}
+                              className={`w-[8px] h-[8px] sm:w-[9px] sm:h-[9px] rounded-[2px] ${levelCls}`}
+                              aria-hidden="true"
+                            />
+                          );
+                        }
+                        const isSelected = selectedDay?.date === day.date;
+                        const isTabbable = selectedDay?.date
+                          ? isSelected
+                          : day.date === defaultTabbableDate;
+                        const dayLabel = `${day.count} ${
+                          day.count === 1 ? "contribution" : "contributions"
+                        } on ${formatContributionDate(day.date)}`;
+
                         return (
-                          <span
-                            key={day.date || `${wIdx}-${dIdx}`}
-                            onMouseEnter={() => day.date && setHoveredDay(day)}
-                            title={
-                              day.date
-                                ? `${day.count} contributions on ${formatContributionDate(day.date)}`
-                                : undefined
+                          <button
+                            key={day.date}
+                            ref={(el) => {
+                              if (el) {
+                                heatmapCellRefs.current.set(day.date, el);
+                              } else {
+                                heatmapCellRefs.current.delete(day.date);
+                              }
+                            }}
+                            type="button"
+                            tabIndex={isTabbable ? 0 : -1}
+                            aria-label={dayLabel}
+                            aria-pressed={isSelected}
+                            onMouseEnter={() => setHoveredDay(day)}
+                            onFocus={() => setSelectedDay(day)}
+                            onClick={() =>
+                              setSelectedDay((prev) =>
+                                prev?.date === day.date ? null : day,
+                              )
                             }
-                            className={`w-[8px] h-[8px] sm:w-[9px] sm:h-[9px] rounded-[2px] transition-transform duration-100 hover:scale-125 hover:ring-1 hover:ring-indigo-500/60 ${levelCls}`}
+                            onKeyDown={(e) =>
+                              handleHeatmapCellKeyDown(e, wIdx, dIdx)
+                            }
+                            title={dayLabel}
+                            className={`w-[8px] h-[8px] sm:w-[9px] sm:h-[9px] p-0 border-0 rounded-[2px] cursor-pointer transition-transform duration-100 hover:scale-125 hover:ring-1 hover:ring-indigo-500/60 focus-visible:outline-none focus-visible:scale-125 focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                              isSelected ? "ring-1 ring-indigo-500" : ""
+                            } ${levelCls}`}
                           />
                         );
                       })}
@@ -500,7 +623,7 @@ export default function CodingStats({
                   <div className="text-lg sm:text-xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums">
                     {ghStats.totalContributions.toLocaleString()}
                   </div>
-                  <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-500 uppercase tracking-wide mt-0.5">
+                  <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide mt-0.5">
                     Contributions
                   </div>
                 </div>
@@ -511,7 +634,7 @@ export default function CodingStats({
                       d
                     </span>
                   </div>
-                  <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-500 uppercase tracking-wide mt-0.5">
+                  <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide mt-0.5">
                     Current Streak
                   </div>
                 </div>
@@ -522,7 +645,7 @@ export default function CodingStats({
                       d
                     </span>
                   </div>
-                  <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-500 uppercase tracking-wide mt-0.5">
+                  <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide mt-0.5">
                     Longest Streak
                   </div>
                 </div>
@@ -557,7 +680,7 @@ export default function CodingStats({
                       <span className="font-semibold text-zinc-800 dark:text-zinc-200">
                         {lang.name}
                       </span>
-                      <span className="text-zinc-400 dark:text-zinc-500 tabular-nums">
+                      <span className="text-zinc-500 dark:text-zinc-400 tabular-nums">
                         {Math.round(lang.percentage)}%
                       </span>
                     </div>
@@ -765,7 +888,7 @@ export default function CodingStats({
                       ? `${lcStats.acceptanceRate}%`
                       : "—"}
                   </div>
-                  <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-500 uppercase tracking-wide mt-0.5">
+                  <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide mt-0.5">
                     Acceptance
                   </div>
                 </div>
@@ -780,7 +903,7 @@ export default function CodingStats({
                   <div className="text-lg sm:text-xl font-black text-indigo-600 dark:text-indigo-400 tabular-nums truncate px-1">
                     {formattedRank}
                   </div>
-                  <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-500 uppercase tracking-wide mt-0.5">
+                  <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide mt-0.5">
                     Global Rank
                   </div>
                 </div>
@@ -791,7 +914,7 @@ export default function CodingStats({
                       d
                     </span>
                   </div>
-                  <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-500 uppercase tracking-wide mt-0.5">
+                  <div className="text-[10px] font-semibold text-zinc-500 dark:text-zinc-400 uppercase tracking-wide mt-0.5">
                     Active Streak
                   </div>
                 </div>
@@ -828,7 +951,7 @@ export default function CodingStats({
                       <span className="font-semibold text-zinc-800 dark:text-zinc-200">
                         {row.label}
                       </span>
-                      <span className="text-zinc-400 dark:text-zinc-500 tabular-nums">
+                      <span className="text-zinc-500 dark:text-zinc-400 tabular-nums">
                         {row.pct}%
                       </span>
                     </div>
@@ -865,7 +988,7 @@ export default function CodingStats({
                   </span>
                 </a>
               ) : (
-                <span className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 truncate">
+                <span className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 truncate">
                   {lcStats.activeDays > 0
                     ? `${lcStats.activeDays} active days`
                     : "Algorithms & DSA"}

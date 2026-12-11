@@ -1,15 +1,21 @@
 "use client";
 
 import { useState, useEffect, useRef } from "react";
+import { HERO_CONTENT, PROFILE, SKILL_CATEGORIES } from "@/data/portfolio";
 
 const INITIAL_HISTORY = [
-  { text: "vanuja@devops-node:~$ whoami", type: "command" },
+  { text: `${PROFILE.terminalHost}:~$ whoami`, type: "command" },
   { type: "banner" },
   {
     text: "Type 'help' or click a command below to explore.",
     type: "info",
   },
 ];
+
+const SKILLS_SUMMARY = SKILL_CATEGORIES.map(
+  (category) =>
+    `${category.terminalLabel} : ${category.skills.map((s) => s.name).join(", ")}`,
+).join("\n");
 
 export const QUICK_COMMANDS = [
   "help",
@@ -22,6 +28,30 @@ export const QUICK_COMMANDS = [
   "clear",
 ];
 
+const SECTION_TARGETS = {
+  about: "#about",
+  experience: "#experience",
+  projects: "#projects",
+  certifications: "#certificates",
+  certificates: "#certificates",
+  certs: "#certificates",
+  activity: "#coding-stats",
+  stats: "#coding-stats",
+  skills: "#skills",
+  contact: "#contact",
+};
+
+const AUTOCOMPLETE_COMMANDS = [
+  ...QUICK_COMMANDS,
+  "open about",
+  "open experience",
+  "open projects",
+  "open certs",
+  "open stats",
+  "open skills",
+  "open contact",
+];
+
 export default function HeroTerminal() {
   const inputRef = useRef(null);
   const logsRef = useRef(null);
@@ -31,13 +61,6 @@ export default function HeroTerminal() {
   const [history, setHistory] = useState(INITIAL_HISTORY);
   const [commandHistory, setCommandHistory] = useState(["whoami"]);
   const [historyIndex, setHistoryIndex] = useState(-1);
-
-  // Auto-focus terminal input on desktop load without scrolling the page
-  useEffect(() => {
-    if (typeof window !== "undefined" && window.innerWidth >= 1024) {
-      inputRef.current?.focus({ preventScroll: true });
-    }
-  }, []);
 
   // Auto-scroll ONLY the terminal log container when new commands are added
   useEffect(() => {
@@ -58,13 +81,15 @@ export default function HeroTerminal() {
     if (cleanCmd === "help") {
       reply =
         "Available commands:\n" +
-        "  [whoami]   - Display profile & system summary banner\n" +
-        "  [about]    - Detailed background & academic journey\n" +
-        "  [skills]   - DevOps, Cloud, and Backend tech stack\n" +
-        "  [projects] - Featured engineering projects\n" +
-        "  [contact]  - Direct communication channels\n" +
-        "  [secret]   - Fun trivia!\n" +
-        "  [clear]    - Clear terminal screen";
+        "  [whoami]          - Display profile & system summary banner\n" +
+        "  [about]           - Detailed background & academic journey\n" +
+        "  [skills]          - DevOps, Cloud, and Backend tech stack\n" +
+        "  [projects]        - Featured engineering projects\n" +
+        "  [contact]         - Direct communication channels\n" +
+        "  [open <section>]  - Jump to section (about, experience, projects, certs, stats, skills, contact)\n" +
+        "  [secret]          - Fun trivia!\n" +
+        "  [clear]           - Clear terminal screen (or press Ctrl+L)\n" +
+        "Tips: Press Tab to autocomplete, Up/Down for history, Esc to unfocus.";
     } else if (
       cleanCmd === "whoami" ||
       cleanCmd === "whoami --summary" ||
@@ -73,14 +98,11 @@ export default function HeroTerminal() {
       customEntry = { type: "banner" };
     } else if (cleanCmd === "about") {
       reply =
-        "Vanuja Karunaratne\n" +
-        "Computer Engineering undergraduate at the University of Ruhuna, Galle.\n" +
+        `${PROFILE.name}\n` +
+        `Computer Engineering undergraduate at the ${PROFILE.university}, Galle.\n` +
         "Passionate about DevOps, automated cloud infrastructure, CI/CD, and MLOps pipelines—focusing on streamlining software delivery from commit to production.";
     } else if (cleanCmd === "skills") {
-      reply =
-        "DevOps & IaC : Docker, Jenkins, GitHub Actions, Terraform, Ansible, AWS, MLOps\n" +
-        "Backend      : Node.js, ExpressJS, NestJS, MongoDB, PostgreSQL, MySQL\n" +
-        "Languages    : Java, C++, Python, JavaScript, TypeScript, Tailwind CSS";
+      reply = SKILLS_SUMMARY;
     } else if (cleanCmd === "projects") {
       reply =
         "1. EasyCase - Case Management Portal (MERN, Docker, Jenkins, Terraform/Ansible)\n" +
@@ -88,12 +110,27 @@ export default function HeroTerminal() {
         "3. SayIDo   - Mobile Vendor Directory (React Native, Expo, GraphQL)";
     } else if (cleanCmd === "contact") {
       reply =
-        "Email    : hello@vanuja.com\n" +
-        "Telegram : t.me/vanujak (@vanujak)\n" +
-        "Discord  : vanujak";
+        `Email    : ${PROFILE.email}\n` +
+        `Telegram : t.me/vanujak (${PROFILE.telegramHandle})\n` +
+        `Discord  : ${PROFILE.discordHandle}`;
     } else if (cleanCmd === "secret") {
       reply =
         "Law & Code: Did you know? Vanuja is also studying Law! He is on hold at Sri Lanka Law College, balancing software architectures with legal frameworks.";
+    } else if (cleanCmd.startsWith("open ") || cleanCmd.startsWith("cd ")) {
+      const targetKey = cleanCmd.replace(/^(open|cd)\s+/, "").replace(/^#/, "").trim();
+      const selector = SECTION_TARGETS[targetKey];
+      if (selector) {
+        const prefersReduced =
+          typeof window !== "undefined" &&
+          window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+        document
+          .querySelector(selector)
+          ?.scrollIntoView({ behavior: prefersReduced ? "auto" : "smooth" });
+        inputRef.current?.blur();
+        reply = `Navigating to ${selector}...`;
+      } else {
+        reply = `Unknown section '${targetKey}'. Try: about, experience, projects, certs, stats, skills, contact.`;
+      }
     } else if (cleanCmd === "clear") {
       setHistory([]);
       setInput("");
@@ -107,7 +144,7 @@ export default function HeroTerminal() {
 
     setHistory((prev) => [
       ...prev,
-      { text: `vanuja@devops-node:~$ ${cmd}`, type: "command" },
+      { text: `${PROFILE.terminalHost}:~$ ${cmd}`, type: "command" },
       ...(customEntry ? [customEntry] : []),
       ...(reply ? [{ text: reply, type: "output" }] : []),
     ]);
@@ -120,6 +157,44 @@ export default function HeroTerminal() {
   };
 
   const handleKeyDown = (e) => {
+    if (e.key === "Escape") {
+      inputRef.current?.blur();
+      return;
+    }
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "l") {
+      e.preventDefault();
+      setHistory([]);
+      setInput("");
+      setHistoryIndex(-1);
+      return;
+    }
+
+    if (e.key === "Tab") {
+      const prefix = input.trim().toLowerCase();
+      if (!prefix) return;
+      const matches = AUTOCOMPLETE_COMMANDS.filter((c) =>
+        c.startsWith(prefix),
+      );
+      if (matches.length === 1) {
+        e.preventDefault();
+        setInput(matches[0]);
+      } else if (matches.length > 1) {
+        e.preventDefault();
+        // Expand to longest shared prefix
+        let shared = matches[0];
+        for (const m of matches.slice(1)) {
+          while (!m.startsWith(shared)) {
+            shared = shared.slice(0, -1);
+          }
+        }
+        if (shared.length > prefix.length) {
+          setInput(shared);
+        }
+      }
+      return;
+    }
+
     if (e.key === "ArrowUp") {
       e.preventDefault();
       if (commandHistory.length === 0) return;
@@ -150,6 +225,8 @@ export default function HeroTerminal() {
     inputRef.current?.focus({ preventScroll: true });
   };
 
+  const firstBannerIndex = history.findIndex((item) => item.type === "banner");
+
   return (
     <div
       onClick={focusInput}
@@ -158,16 +235,16 @@ export default function HeroTerminal() {
       {/* Terminal Window Header Bar */}
       <div className="h-10 w-full bg-zinc-900/95 border-b border-zinc-800 px-4 flex items-center justify-between flex-shrink-0">
         <div className="flex items-center gap-2">
-          <span className="w-3 h-3 rounded-full bg-rose-500/80" />
-          <span className="w-3 h-3 rounded-full bg-amber-500/80" />
-          <span className="w-3 h-3 rounded-full bg-emerald-500/80" />
+          <span className="w-3 h-3 rounded-full bg-rose-500/80" aria-hidden="true" />
+          <span className="w-3 h-3 rounded-full bg-amber-500/80" aria-hidden="true" />
+          <span className="w-3 h-3 rounded-full bg-emerald-500/80" aria-hidden="true" />
           <span className="ml-2 text-xs text-zinc-400 font-medium">
-            bash — vanuja@devops-node: ~
+            bash — {PROFILE.terminalHost}: ~
           </span>
         </div>
 
         <div className="flex items-center gap-2 text-[11px] text-emerald-400 bg-emerald-950/50 border border-emerald-800/50 px-2.5 py-0.5 rounded-full">
-          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" />
+          <span className="w-1.5 h-1.5 rounded-full bg-emerald-400 animate-pulse" aria-hidden="true" />
           SSH Connected
         </div>
       </div>
@@ -175,27 +252,29 @@ export default function HeroTerminal() {
       {/* Terminal Logs Scrollable Area */}
       <div
         ref={logsRef}
+        role="log"
+        aria-live="polite"
+        aria-relevant="additions"
+        aria-label="Interactive terminal output"
         className="flex-grow p-6 overflow-y-auto space-y-3 select-text custom-scrollbar"
       >
         {history.map((log, idx) => {
           if (log.type === "banner") {
+            const HeadingTag = idx === firstBannerIndex ? "h1" : "div";
             return (
               <div
                 key={idx}
                 className="py-1 pl-3 border-l-2 border-emerald-500/60 space-y-2 max-w-3xl"
               >
-                <div className="text-lg sm:text-xl font-bold text-zinc-50 tracking-tight">
-                  Building Reliable{" "}
+                <HeadingTag className="text-lg sm:text-xl font-bold text-zinc-50 tracking-tight">
+                  {HERO_CONTENT.headlinePrefix}{" "}
                   <span className="text-emerald-400">
-                    Cloud &amp; DevOps Solutions
+                    {HERO_CONTENT.headlineAccent}
                   </span>
-                </div>
+                </HeadingTag>
 
                 <p className="text-sm text-zinc-300 leading-relaxed">
-                  Hi, I&apos;m Vanuja Karunaratne, a Computer Engineering
-                  undergraduate at the University of Ruhuna. I am passionate
-                  about DevOps, automated cloud infrastructure, and MLOps,
-                  focusing on streamlining software delivery.
+                  {HERO_CONTENT.summary}
                 </p>
               </div>
             );
@@ -223,7 +302,7 @@ export default function HeroTerminal() {
         onClick={(e) => e.stopPropagation()}
         className="px-4 py-2 bg-zinc-900/60 border-t border-zinc-800/80 flex items-center gap-1.5 flex-wrap flex-shrink-0"
       >
-        <span className="text-[11px] text-zinc-500 mr-1 select-none">
+        <span className="text-[11px] text-zinc-400 mr-1 select-none">
           Quick run:
         </span>
         {QUICK_COMMANDS.map((cmd) => (
@@ -234,7 +313,7 @@ export default function HeroTerminal() {
               handleCommand(cmd);
               focusInput();
             }}
-            className="px-2 py-0.5 rounded-md text-xs font-mono bg-zinc-900 hover:bg-emerald-950/60 text-zinc-200 hover:text-emerald-300 border border-zinc-800 hover:border-emerald-500/40 transition-colors cursor-pointer"
+            className="px-2 py-0.5 rounded-md text-xs font-mono bg-zinc-900 hover:bg-emerald-950/60 text-zinc-200 hover:text-emerald-300 border border-zinc-800 hover:border-emerald-500/40 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-emerald-400"
           >
             {cmd}
           </button>
@@ -249,8 +328,8 @@ export default function HeroTerminal() {
         }}
         className="h-11 w-full bg-zinc-950 border-t border-zinc-800/80 px-4 flex items-center gap-2 flex-shrink-0"
       >
-        <span className="text-emerald-400 font-bold flex-shrink-0 select-none">
-          vanuja@devops-node:~$
+        <span className="text-emerald-400 font-bold flex-shrink-0 select-none" aria-hidden="true">
+          {PROFILE.terminalHost}:~$
         </span>
         <div className="relative flex-grow flex items-center">
           {input.length === 0 && (
@@ -265,8 +344,9 @@ export default function HeroTerminal() {
             value={input}
             onChange={(e) => setInput(e.target.value)}
             onKeyDown={handleKeyDown}
-            placeholder="type a command (e.g. 'help', 'projects', 'skills')..."
-            className={`w-full bg-transparent text-zinc-50 placeholder:text-zinc-600 focus:outline-none border-none selection:bg-emerald-500/30 ${
+            aria-label="Terminal command input"
+            placeholder="type a command (e.g. 'help', 'projects', 'open skills')..."
+            className={`w-full bg-transparent text-zinc-50 placeholder:text-zinc-500 focus:outline-none border-none selection:bg-emerald-500/30 ${
               input.length === 0 ? "caret-transparent" : "caret-emerald-400"
             }`}
             autoComplete="off"

@@ -26,7 +26,7 @@ export function AboutBioCollapse({ children }) {
         onClick={() => setIsBioExpanded((prev) => !prev)}
         aria-expanded={isBioExpanded}
         aria-controls="about-bio-more"
-        className="md:hidden mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:opacity-80 transition-opacity cursor-pointer focus:outline-none"
+        className="md:hidden mt-1.5 inline-flex items-center gap-1 text-xs font-bold text-indigo-600 dark:text-indigo-400 hover:opacity-80 transition-opacity cursor-pointer rounded focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
       >
         <span>{isBioExpanded ? "Show less" : "Read more"}</span>
         <svg
@@ -93,14 +93,14 @@ export function AboutStats({ stats }) {
             key={stat.id}
             type="button"
             onClick={() => setActiveModal(stat.id)}
-            className="bg-background p-3.5 rounded-xl border border-zinc-200/70 dark:border-zinc-800/70 text-left hover:border-indigo-500/50 dark:hover:border-indigo-400/50 transition-colors duration-200 cursor-pointer w-full group focus:outline-none"
+            className="bg-background p-3.5 rounded-xl border border-zinc-200/70 dark:border-zinc-800/70 text-left hover:border-indigo-500/50 dark:hover:border-indigo-400/50 transition-colors duration-200 cursor-pointer w-full group focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
             <div className="text-3xl font-extrabold text-indigo-600 dark:text-indigo-400 group-hover:text-indigo-500 transition-colors">
               {stat.value}
             </div>
-            <div className="text-xs font-medium text-zinc-500 dark:text-zinc-500 mt-1 flex items-center justify-between">
+            <div className="text-xs font-medium text-zinc-600 dark:text-zinc-400 mt-1 flex items-center justify-between">
               <span>{stat.label}</span>
-              <span className="text-[10px] text-indigo-500 opacity-0 group-hover:opacity-100 transition-opacity whitespace-nowrap ml-1">
+              <span className="text-[10px] text-indigo-600 dark:text-indigo-400 opacity-0 group-hover:opacity-100 group-focus-visible:opacity-100 transition-opacity whitespace-nowrap ml-1">
                 More →
               </span>
             </div>

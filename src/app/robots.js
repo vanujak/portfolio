@@ -1,3 +1,5 @@
+import { SITE } from "@/data/portfolio";
+
 export default function robots() {
   return {
     rules: {
@@ -5,7 +7,7 @@ export default function robots() {
       allow: "/",
       disallow: "/api/",
     },
-    sitemap: "https://vanuja.com/sitemap.xml",
-    host: "https://vanuja.com",
+    sitemap: `${SITE.url}/sitemap.xml`,
+    host: SITE.url,
   };
 }

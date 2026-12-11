@@ -1,4 +1,5 @@
 import { Geist, Geist_Mono } from "next/font/google";
+import { PROFILE, SITE, SOCIAL_LINKS } from "@/data/portfolio";
 import "./globals.css";
 
 const geistSans = Geist({
@@ -14,10 +15,6 @@ const geistMono = Geist_Mono({
   preload: false,
 });
 
-const SITE_URL = "https://vanuja.com";
-const SITE_DESCRIPTION =
-  "Computer Engineering undergraduate & DevOps engineer building automated cloud infrastructure, CI/CD pipelines, MLOps workflows, and full-stack applications.";
-
 const THEME_INIT_SCRIPT = `(function(){try{var t=localStorage.getItem("theme");var d=t==="dark"||((t!=="light")&&window.matchMedia("(prefers-color-scheme: dark)").matches);if(d)document.documentElement.classList.add("dark");else document.documentElement.classList.remove("dark")}catch(e){}})()`;
 
 const JSON_LD = {
@@ -25,21 +22,21 @@ const JSON_LD = {
   "@graph": [
     {
       "@type": "Person",
-      "@id": `${SITE_URL}/#person`,
-      name: "Vanuja Karunaratne",
-      url: SITE_URL,
-      image: `${SITE_URL}/profile.webp`,
-      jobTitle: "DevOps & Cloud Engineer",
-      description: SITE_DESCRIPTION,
-      email: "mailto:hello@vanuja.com",
+      "@id": `${SITE.url}/#person`,
+      name: PROFILE.name,
+      url: SITE.url,
+      image: `${SITE.url}/profile.webp`,
+      jobTitle: PROFILE.jobTitle,
+      description: SITE.description,
+      email: `mailto:${PROFILE.email}`,
       address: {
         "@type": "PostalAddress",
-        addressLocality: "Ratnapura",
-        addressCountry: "LK",
+        addressLocality: PROFILE.city,
+        addressCountry: PROFILE.countryCode,
       },
       affiliation: {
         "@type": "CollegeOrUniversity",
-        name: "University of Ruhuna",
+        name: PROFILE.university,
       },
       knowsAbout: [
         "DevOps",
@@ -51,25 +48,27 @@ const JSON_LD = {
         "Ansible",
         "Jenkins",
         "AWS",
+        "Microsoft Azure",
         "Next.js",
         "Node.js",
+        "TypeScript",
       ],
       sameAs: [
-        "https://github.com/vanujak",
-        "https://linkedin.com/in/vanujak",
-        "https://twitter.com/vanuja__",
-        "https://instagram.com/vanuja___",
-        "https://leetcode.com/u/vanujak/",
+        SOCIAL_LINKS.github,
+        SOCIAL_LINKS.linkedin,
+        SOCIAL_LINKS.twitter,
+        SOCIAL_LINKS.instagram,
+        SOCIAL_LINKS.leetcode,
       ],
     },
     {
       "@type": "WebSite",
-      "@id": `${SITE_URL}/#website`,
-      url: SITE_URL,
-      name: "Vanuja Karunaratne Portfolio",
-      description: SITE_DESCRIPTION,
+      "@id": `${SITE.url}/#website`,
+      url: SITE.url,
+      name: SITE.siteName,
+      description: SITE.description,
       author: {
-        "@id": `${SITE_URL}/#person`,
+        "@id": `${SITE.url}/#person`,
       },
     },
   ],
@@ -84,14 +83,14 @@ export const viewport = {
 };
 
 export const metadata = {
-  metadataBase: new URL(SITE_URL),
+  metadataBase: new URL(SITE.url),
   title: {
-    default: "Vanuja Karunaratne | Portfolio",
-    template: "%s | Vanuja Karunaratne",
+    default: SITE.name,
+    template: `%s | ${PROFILE.name}`,
   },
-  description: SITE_DESCRIPTION,
-  authors: [{ name: "Vanuja Karunaratne", url: SITE_URL }],
-  creator: "Vanuja Karunaratne",
+  description: SITE.description,
+  authors: [{ name: PROFILE.name, url: SITE.url }],
+  creator: PROFILE.name,
   keywords: [
     "Vanuja Karunaratne",
     "Vanuja",
@@ -112,16 +111,16 @@ export const metadata = {
     follow: true,
   },
   openGraph: {
-    title: "Vanuja Karunaratne | Portfolio",
-    description: SITE_DESCRIPTION,
+    title: SITE.name,
+    description: SITE.description,
     url: "/",
-    siteName: "Vanuja Karunaratne Portfolio",
+    siteName: SITE.siteName,
     images: [
       {
         url: "/og-image.png",
         width: 1200,
         height: 630,
-        alt: "Vanuja Karunaratne Portfolio Preview Card",
+        alt: `${PROFILE.name} Portfolio Preview Card`,
       },
     ],
     locale: "en_US",
@@ -129,9 +128,9 @@ export const metadata = {
   },
   twitter: {
     card: "summary_large_image",
-    title: "Vanuja Karunaratne | Portfolio",
-    description: SITE_DESCRIPTION,
-    creator: "@vanuja__",
+    title: SITE.name,
+    description: SITE.description,
+    creator: SITE.twitterCreator,
     images: ["/og-image.png"],
   },
 };

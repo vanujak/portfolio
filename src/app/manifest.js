@@ -1,9 +1,10 @@
+import { SITE } from "@/data/portfolio";
+
 export default function manifest() {
   return {
-    name: "Vanuja Karunaratne | Portfolio",
-    short_name: "Vanuja",
-    description:
-      "Computer Engineering undergraduate & DevOps engineer building automated cloud infrastructure, CI/CD pipelines, and MLOps workflows.",
+    name: SITE.name,
+    short_name: SITE.shortName,
+    description: SITE.description,
     start_url: "/",
     display: "standalone",
     background_color: "#09090b",

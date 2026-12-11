@@ -1,6 +1,7 @@
 "use client";
 
-import { useEffect } from "react";
+import { EXPERIENCES } from "@/data/portfolio";
+import Modal from "./Modal";
 
 const MODAL_CONTENT = {
   experience: {
@@ -20,12 +21,10 @@ const MODAL_CONTENT = {
         />
       </svg>
     ),
-    items: [
-      {
-        name: "DevOps Intern — SLT-MOBITEL PLC",
-        desc: "June 2026 to December 2026 (6 Months). Designed and implemented CI/CD pipelines using Jenkins, Docker, and Git, handled application deployment, scaling, and server resource optimization, configured infrastructure and application monitoring, and migrated cloud-hosted applications from Microsoft Azure to on-premises servers.",
-      },
-    ],
+    items: EXPERIENCES.map((exp) => ({
+      name: `${exp.role} — ${exp.company}`,
+      desc: `${exp.period}. ${exp.description}`,
+    })),
   },
   devops: {
     title: "DevOps & Cloud Automation Stack",
@@ -160,44 +159,31 @@ const MODAL_CONTENT = {
 export default function AboutModal({ activeModal, onClose }) {
   const entry = activeModal ? MODAL_CONTENT[activeModal] : null;
 
-  useEffect(() => {
-    if (!entry) return;
-    document.body.style.overflow = "hidden";
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [entry, onClose]);
-
   if (!entry) return null;
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={entry.title}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+    <Modal
+      isOpen={Boolean(entry)}
+      onClose={onClose}
+      labelledBy="about-modal-title"
+      panelClassName="max-w-lg max-h-[90vh]"
     >
-      <div className="absolute inset-0" onClick={onClose} />
-
-      <div className="relative z-10 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl flex flex-col max-h-[90vh]">
         <div className="flex items-center justify-between border-b border-zinc-100 dark:border-zinc-800 pb-4 mb-6">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900/50 flex items-center justify-center shrink-0">
+            <div className="w-9 h-9 rounded-lg bg-indigo-50 dark:bg-indigo-950/50 border border-indigo-100 dark:border-indigo-900/50 flex items-center justify-center shrink-0" aria-hidden="true">
               {entry.icon}
             </div>
-            <h3 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-50">
+            <h3
+              id="about-modal-title"
+              className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-50"
+            >
               {entry.title}
             </h3>
           </div>
           <button
             type="button"
             onClick={onClose}
-            className="p-1.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-400 dark:text-zinc-500 hover:text-zinc-700 dark:hover:text-zinc-300 transition-colors cursor-pointer"
+            className="p-1.5 rounded-full hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             aria-label="Close modal"
           >
             <svg
@@ -206,6 +192,7 @@ export default function AboutModal({ activeModal, onClose }) {
               stroke="currentColor"
               strokeWidth={2.5}
               viewBox="0 0 24 24"
+              aria-hidden="true"
             >
               <path
                 strokeLinecap="round"
@@ -220,7 +207,7 @@ export default function AboutModal({ activeModal, onClose }) {
           {entry.items.map((item, idx) => (
             <div key={idx} className="space-y-1">
               <h4 className="text-sm font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-2">
-                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" />
+                <span className="w-1.5 h-1.5 rounded-full bg-indigo-500" aria-hidden="true" />
                 {item.name}
               </h4>
               <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed pl-3.5">
@@ -234,12 +221,11 @@ export default function AboutModal({ activeModal, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="px-6 py-2.5 rounded-full bg-zinc-950 text-zinc-50 hover:bg-zinc-900 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 text-sm font-semibold transition-colors cursor-pointer shadow-sm"
+            className="px-6 py-2.5 rounded-full bg-zinc-950 text-zinc-50 hover:bg-zinc-900 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 text-sm font-semibold transition-colors cursor-pointer shadow-sm focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
             Close Details
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

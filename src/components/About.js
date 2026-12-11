@@ -1,14 +1,7 @@
 import Image from "next/image";
 import profileImg from "../../public/profile.webp";
+import { ABOUT_STATS } from "@/data/portfolio";
 import { AboutBioCollapse, AboutStats } from "./AboutInteractive";
-
-const STATS = [
-  { id: "experience", value: "1", label: "Work Internship" },
-  { id: "devops", value: "5+", label: "DevOps & IaC Tools" },
-  { id: "projects", value: "3", label: "Core Projects" },
-  { id: "education", value: "2", label: "Academic Paths" },
-  { id: "journey", value: "2023", label: "Started BSc Eng" },
-];
 
 export default function About() {
   return (
@@ -76,7 +69,7 @@ export default function About() {
               </AboutBioCollapse>
             </div>
 
-            <AboutStats stats={STATS} />
+            <AboutStats stats={ABOUT_STATS} />
           </div>
 
           {/* Desktop Profile Photo Detail (lg+) */}

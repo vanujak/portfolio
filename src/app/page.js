@@ -84,6 +84,13 @@ function CodingStatsSkeleton() {
 export default function Home() {
   return (
     <div className="flex flex-col min-h-screen text-foreground selection:bg-indigo-500 selection:text-white relative overflow-hidden isolate">
+      <a
+        href="#main-content"
+        className="sr-only focus:not-sr-only focus:fixed focus:top-4 focus:left-4 focus:z-[60] focus:px-4 focus:py-2 focus:rounded-full focus:bg-indigo-600 focus:text-white focus:text-sm focus:font-semibold focus:shadow-lg focus:outline-none focus:ring-2 focus:ring-indigo-400"
+      >
+        Skip to main content
+      </a>
+
       {/* Global subtle structural dot grid */}
       <div className="absolute inset-0 -z-20 bg-dot-grid pointer-events-none" />
 
@@ -91,7 +98,7 @@ export default function Home() {
       <Header />
 
       {/* Main sections */}
-      <main className="flex-grow">
+      <main id="main-content" tabIndex={-1} className="flex-grow focus:outline-none">
         <Hero />
         <About />
         <Experience />

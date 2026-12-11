@@ -1,4 +1,5 @@
 import FooterLegalButtons from "./FooterLegalButtons";
+import { PROFILE } from "@/data/portfolio";
 
 export default function Footer({ lastUpdatedSlot = "December 2026" }) {
   const currentYear = new Date().getFullYear();
@@ -9,18 +10,18 @@ export default function Footer({ lastUpdatedSlot = "December 2026" }) {
         {/* Logo / Brand */}
         <div className="flex items-center gap-2">
           <span className="text-base font-bold tracking-tight text-zinc-900 dark:text-zinc-50">
-            Portfolio
+            {PROFILE.brand}
             <span className="text-indigo-600 dark:text-indigo-400">.</span>
           </span>
         </div>
 
         {/* Copyright & Last Updated */}
         <div className="flex flex-col items-center md:items-start gap-1">
-          <p className="text-xs text-zinc-500 dark:text-zinc-500 text-center md:text-left">
-            &copy; {currentYear} Portfolio. All rights reserved. Built with
+          <p className="text-xs text-zinc-600 dark:text-zinc-400 text-center md:text-left">
+            &copy; {currentYear} {PROFILE.name}. All rights reserved. Built with
             Next.js and Tailwind CSS.
           </p>
-          <p className="text-[10px] text-zinc-400 dark:text-zinc-600 font-medium">
+          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 font-medium">
             Last updated: {lastUpdatedSlot}
           </p>
         </div>

@@ -86,7 +86,7 @@ function buildMobileCertItem(cert) {
             >
               {cert.type}
             </span>
-            <span className="text-[11px] font-medium text-zinc-400 dark:text-zinc-500 truncate">
+            <span className="text-[11px] font-medium text-zinc-500 dark:text-zinc-400 truncate">
               {cert.date}
             </span>
           </div>
@@ -108,7 +108,7 @@ function buildMobileCertItem(cert) {
               {cert.category}
             </span>
           </span>
-          <span className="text-zinc-400 dark:text-zinc-500 font-semibold">
+          <span className="text-zinc-500 dark:text-zinc-400 font-semibold">
             Issued {cert.date}
           </span>
         </div>
@@ -242,7 +242,7 @@ export default function Certificates() {
                       {cert.category}
                     </span>
                   </div>
-                  <span className="shrink-0 text-xs font-semibold text-zinc-400 dark:text-zinc-500">
+                  <span className="shrink-0 text-xs font-semibold text-zinc-500 dark:text-zinc-400">
                     {cert.date}
                   </span>
                 </div>
@@ -274,7 +274,7 @@ export default function Certificates() {
               <div className="mt-3.5 pt-3 border-t border-zinc-200/30 dark:border-zinc-800/30 flex items-center justify-between gap-3">
                 <span
                   title={`ID: ${cert.credentialId}`}
-                  className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 min-w-0 truncate"
+                  className="text-[11px] font-mono text-zinc-500 dark:text-zinc-400 min-w-0 truncate"
                 >
                   ID: {cert.credentialId}
                 </span>

@@ -1,4 +1,5 @@
 import HeroTerminalSlot from "./HeroTerminalSlot";
+import { HERO_CONTENT, PROFILE } from "@/data/portfolio";
 
 const QUICK_COMMANDS = [
   "help",
@@ -21,7 +22,7 @@ function StaticTerminalFallback() {
           <span className="w-3 h-3 rounded-full bg-amber-500/80" />
           <span className="w-3 h-3 rounded-full bg-emerald-500/80" />
           <span className="ml-2 text-xs text-zinc-400 font-medium">
-            bash — vanuja@devops-node: ~
+            bash — {PROFILE.terminalHost}: ~
           </span>
         </div>
 
@@ -34,20 +35,17 @@ function StaticTerminalFallback() {
       {/* Initial Terminal Output (SSR Shell) */}
       <div className="flex-grow p-6 overflow-y-auto space-y-3 select-text custom-scrollbar">
         <div className="whitespace-pre-wrap leading-relaxed text-emerald-400 font-bold">
-          vanuja@devops-node:~$ whoami
+          {PROFILE.terminalHost}:~$ whoami
         </div>
         <div className="py-1 pl-3 border-l-2 border-emerald-500/60 space-y-2 max-w-3xl">
-          <div className="text-lg sm:text-xl font-bold text-zinc-50 tracking-tight">
-            Building Reliable{" "}
+          <h1 className="text-lg sm:text-xl font-bold text-zinc-50 tracking-tight">
+            {HERO_CONTENT.headlinePrefix}{" "}
             <span className="text-emerald-400">
-              Cloud &amp; DevOps Solutions
+              {HERO_CONTENT.headlineAccent}
             </span>
-          </div>
+          </h1>
           <p className="text-sm text-zinc-300 leading-relaxed">
-            Hi, I&apos;m Vanuja Karunaratne, a Computer Engineering
-            undergraduate at the University of Ruhuna. I am passionate about
-            DevOps, automated cloud infrastructure, and MLOps, focusing on
-            streamlining software delivery.
+            {HERO_CONTENT.summary}
           </p>
         </div>
         <div className="whitespace-pre-wrap leading-relaxed text-zinc-400 font-medium text-xs">
@@ -73,7 +71,7 @@ function StaticTerminalFallback() {
       {/* Terminal Prompt Input Line */}
       <div className="h-11 w-full bg-zinc-950 border-t border-zinc-800/80 px-4 flex items-center gap-2 flex-shrink-0">
         <span className="text-emerald-400 font-bold flex-shrink-0 select-none">
-          vanuja@devops-node:~$
+          {PROFILE.terminalHost}:~$
         </span>
         <div className="relative flex-grow flex items-center">
           <span
@@ -99,29 +97,24 @@ export default function Hero() {
         <div className="flex lg:hidden flex-col items-center text-center">
           <div className="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-indigo-50/80 dark:bg-indigo-950/40 border border-indigo-200/70 dark:border-indigo-800/60 text-indigo-600 dark:text-indigo-400 text-xs font-semibold mb-2.5 sm:mb-4">
             <span className="w-2 h-2 rounded-full bg-emerald-500 animate-pulse" />
-            Cloud, DevOps &amp; MLOps Engineering
+            {HERO_CONTENT.eyebrow}
           </div>
 
           <h1 className="text-3xl sm:text-5xl font-extrabold tracking-tight text-zinc-900 dark:text-zinc-50 mb-2 sm:mb-4 leading-tight text-balance">
-            Building Reliable
+            {HERO_CONTENT.headlinePrefix}
             <br />
             <span className="text-indigo-600 dark:text-indigo-400">
-              Cloud &amp; DevOps Solutions
+              {HERO_CONTENT.headlineAccent}
             </span>
           </h1>
 
           <p className="text-sm sm:text-lg text-zinc-600 dark:text-zinc-400 max-w-xl mb-3 sm:mb-5 leading-relaxed text-pretty">
-            Hi, I&apos;m Vanuja Karunaratne, a Computer Engineering undergraduate at
-            the University of Ruhuna. I am passionate about DevOps, automated
-            cloud infrastructure, and MLOps, focusing on streamlining software
-            delivery.
+            {HERO_CONTENT.summary}
           </p>
 
           <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-zinc-950 border border-zinc-800 font-mono text-[11px] sm:text-xs text-zinc-300 max-w-full overflow-x-auto shadow-xs">
             <span className="text-emerald-400 font-bold shrink-0">$</span>
-            <span className="truncate">
-              Docker • Terraform • Jenkins • Ansible • AWS • MLOps
-            </span>
+            <span className="truncate">{HERO_CONTENT.mobileStack}</span>
           </div>
         </div>
 

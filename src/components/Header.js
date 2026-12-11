@@ -2,6 +2,7 @@
 
 import { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import Link from 'next/link';
+import { PROFILE } from '@/data/portfolio';
 
 const NAV_LINKS = [
   {
@@ -60,11 +61,23 @@ const NAV_LINKS = [
   },
 ];
 
+const SECTION_IDS = [
+  'about',
+  'experience',
+  'projects',
+  'certificates',
+  'coding-stats',
+  'skills',
+  'contact',
+];
+
 export default function Header() {
   const [isOpen, setIsOpen] = useState(false);
   const [isShrunk, setIsShrunk] = useState(false);
+  const [activeSection, setActiveSection] = useState('');
   const lastScrollY = useRef(0);
   const scrollIdleTimer = useRef(null);
+  const menuButtonRef = useRef(null);
 
   useEffect(() => {
     lastScrollY.current = window.scrollY || document.documentElement.scrollTop || 0;
@@ -85,6 +98,15 @@ export default function Header() {
           } else if (delta < -10) {
             setIsShrunk(false);
             lastScrollY.current = currentScrollY;
+          }
+
+          if (currentScrollY < 160) {
+            setActiveSection('');
+          } else if (
+            window.innerHeight + currentScrollY >=
+            document.documentElement.scrollHeight - 40
+          ) {
+            setActiveSection('contact');
           }
 
           ticking = false;
@@ -109,6 +131,38 @@ export default function Header() {
     };
   }, []);
 
+  // Track currently visible section for active nav highlighting
+  useEffect(() => {
+    if (typeof IntersectionObserver === 'undefined') return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        for (const entry of entries) {
+          if (entry.isIntersecting && entry.target.id) {
+            setActiveSection(entry.target.id);
+          }
+        }
+      },
+      { rootMargin: '-25% 0px -60% 0px' },
+    );
+
+    const observed = [];
+    for (const id of SECTION_IDS) {
+      const el = document.getElementById(id);
+      if (el) {
+        observer.observe(el);
+        observed.push(el);
+      }
+    }
+
+    return () => {
+      for (const el of observed) {
+        observer.unobserve(el);
+      }
+      observer.disconnect();
+    };
+  }, []);
+
   // Re-apply theme class on dev StrictMode remount (no-op in production where head script already ran)
   useLayoutEffect(() => {
     try {
@@ -123,16 +177,25 @@ export default function Header() {
     }
   }, []);
 
-  // Prevent background scrolling when mobile menu is open
+  // Prevent background scrolling & close mobile menu on Escape
   useEffect(() => {
     if (isOpen) {
       document.body.style.overflow = 'hidden';
-    } else {
-      document.body.style.overflow = '';
+      const handleKeyDown = (e) => {
+        if (e.key === 'Escape') {
+          setIsOpen(false);
+          menuButtonRef.current?.focus();
+        }
+      };
+      window.addEventListener('keydown', handleKeyDown);
+      return () => {
+        document.body.style.overflow = '';
+        window.removeEventListener('keydown', handleKeyDown);
+      };
     }
-    return () => {
-      document.body.style.overflow = '';
-    };
+
+    document.body.style.overflow = '';
+    return undefined;
   }, [isOpen]);
 
   const toggleTheme = () => {
@@ -172,9 +235,9 @@ export default function Header() {
           <Link
             href="#"
             onClick={() => setIsOpen(false)}
-            className="text-lg md:text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 hover:opacity-80 transition-opacity pl-1 md:pl-0"
+            className="text-lg md:text-xl font-bold tracking-tight text-zinc-900 dark:text-zinc-50 hover:opacity-80 transition-opacity pl-1 md:pl-0 rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
-            Portfolio<span className="text-indigo-600 dark:text-indigo-400">.</span>
+            {PROFILE.brand}<span className="text-indigo-600 dark:text-indigo-400">.</span>
           </Link>
 
           {/* Right Actions (Nav + Theme Toggle + Mobile Menu) */}
@@ -185,24 +248,37 @@ export default function Header() {
           >
             {/* Desktop Navigation */}
             <nav
+              aria-label="Primary navigation"
               className={`hidden md:flex items-center transition-[gap,margin] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] ${
                 shrinkActive ? 'md:gap-4 md:mr-0.5' : 'md:gap-6 md:mr-1'
               }`}
             >
-              {NAV_LINKS.map((link) => (
-                <a
-                  key={link.name}
-                  href={link.href}
-                  className="text-sm font-medium text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400 whitespace-nowrap transition-colors"
-                >
-                  {link.name}
-                </a>
-              ))}
+              {NAV_LINKS.map((link) => {
+                const sectionId = link.href.slice(1);
+                const isActive = activeSection === sectionId;
+                return (
+                  <a
+                    key={link.name}
+                    href={link.href}
+                    aria-current={isActive ? 'location' : undefined}
+                    className={`text-sm whitespace-nowrap transition-colors rounded-md focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                      isActive
+                        ? 'font-semibold text-indigo-600 dark:text-indigo-400'
+                        : 'font-medium text-zinc-600 dark:text-zinc-300 hover:text-indigo-600 dark:hover:text-indigo-400'
+                    }`}
+                  >
+                    {link.name}
+                  </a>
+                );
+              })}
               <a
                 href="#contact"
-                className={`text-sm font-medium text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200 rounded-full whitespace-nowrap transition-[padding,background-color,color] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] shadow-xs ${
-                  shrinkActive ? 'px-3.5 py-1.5' : 'px-4 py-2'
-                }`}
+                aria-current={activeSection === 'contact' ? 'location' : undefined}
+                className={`text-sm font-medium rounded-full whitespace-nowrap transition-[padding,background-color,color] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] shadow-xs focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                  activeSection === 'contact'
+                    ? 'text-white bg-indigo-600 hover:bg-indigo-500'
+                    : 'text-white bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:text-zinc-900 dark:hover:bg-zinc-200'
+                } ${shrinkActive ? 'px-3.5 py-1.5' : 'px-4 py-2'}`}
               >
                 Get in Touch
               </a>
@@ -212,32 +288,35 @@ export default function Header() {
             <button
               type="button"
               onClick={toggleTheme}
-              className={`rounded-full border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100/70 dark:bg-zinc-800/60 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/60 transition-[padding,background-color,border-color] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] shadow-xs cursor-pointer flex items-center justify-center ${
+              className={`rounded-full border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100/70 dark:bg-zinc-800/60 text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/60 transition-[padding,background-color,border-color] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] shadow-xs cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                 shrinkActive ? 'p-1.5' : 'p-2'
               }`}
               aria-label="Toggle color theme"
               title="Toggle color theme"
             >
-              <svg className="hidden dark:block w-4 h-4 md:w-4.5 md:h-4.5 text-amber-500" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
+              <svg className="hidden dark:block w-4 h-4 md:w-4.5 md:h-4.5 text-amber-500" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M12 3v1m0 16v1m9-9h-1M4 12H3m15.364-6.364l-.707.707M6.343 17.657l-.707.707m0-12.728l.707.707m10.607 10.607l.707.707M12 8a4 4 0 100 8 4 4 0 000-8z" />
               </svg>
-              <svg className="block dark:hidden w-4 h-4 md:w-4.5 md:h-4.5 text-zinc-700 dark:text-zinc-300" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
+              <svg className="block dark:hidden w-4 h-4 md:w-4.5 md:h-4.5 text-zinc-700 dark:text-zinc-300" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
                 <path strokeLinecap="round" strokeLinejoin="round" d="M20.354 15.354A9 9 0 018.646 3.646 9.003 9.003 0 0012 21a9.003 9.003 0 008.354-5.646z" />
               </svg>
             </button>
 
             {/* Mobile Menu Trigger Button (Circular inside Pill) */}
             <button
+              ref={menuButtonRef}
               type="button"
               onClick={() => setIsOpen(!isOpen)}
-              className={`md:hidden rounded-full border transition-[padding,background-color,border-color,color] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer flex items-center justify-center ${
+              aria-expanded={isOpen}
+              aria-controls="mobile-nav-menu"
+              className={`md:hidden rounded-full border transition-[padding,background-color,border-color,color] duration-[650ms] ease-[cubic-bezier(0.22,1,0.36,1)] cursor-pointer flex items-center justify-center focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
                 isOpen
                   ? 'bg-zinc-900 dark:bg-zinc-50 text-white dark:text-zinc-900 border-zinc-900 dark:border-zinc-50 p-2'
                   : `border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-100/70 dark:bg-zinc-800/60 text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200/70 dark:hover:bg-zinc-700/60 ${
                       shrinkActive ? 'p-1.5' : 'p-2'
                     }`
               }`}
-              aria-label="Toggle menu"
+              aria-label={isOpen ? 'Close navigation menu' : 'Open navigation menu'}
             >
               <svg
                 className="w-4 h-4"
@@ -245,6 +324,7 @@ export default function Header() {
                 stroke="currentColor"
                 strokeWidth={2.2}
                 viewBox="0 0 24 24"
+                aria-hidden="true"
               >
                 {isOpen ? (
                   <path strokeLinecap="round" strokeLinejoin="round" d="M6 18L18 6M6 6l12 12" />
@@ -257,7 +337,11 @@ export default function Header() {
         </div>
 
         {/* Mobile Floating Bento Glass Card */}
-        <div
+        <nav
+          id="mobile-nav-menu"
+          aria-label="Mobile navigation"
+          aria-hidden={!isOpen}
+          inert={isOpen ? undefined : true}
           className={`md:hidden max-w-md mx-auto mt-2.5 rounded-3xl bg-white/85 dark:bg-zinc-900/85 backdrop-blur-2xl backdrop-saturate-150 border border-zinc-200/80 dark:border-zinc-800/80 shadow-[0_20px_50px_rgb(0,0,0,0.15)] dark:shadow-[0_20px_50px_rgb(0,0,0,0.6)] p-3.5 origin-top transition-[opacity,transform,visibility] duration-300 ease-[cubic-bezier(0.22,1,0.36,1)] ${
             isOpen
               ? 'opacity-100 scale-100 translate-y-0 pointer-events-auto visible'
@@ -266,35 +350,51 @@ export default function Header() {
         >
           {/* 2x3 Bento Grid for Sections */}
           <div className="grid grid-cols-2 gap-2">
-            {NAV_LINKS.map((link) => (
-              <a
-                key={link.name}
-                href={link.href}
-                onClick={() => setIsOpen(false)}
-                className="flex items-center gap-2.5 p-2.5 rounded-2xl bg-zinc-100/75 dark:bg-zinc-800/50 hover:bg-indigo-50/90 dark:hover:bg-indigo-950/40 border border-zinc-200/60 dark:border-zinc-800/70 hover:border-indigo-300/60 dark:hover:border-indigo-700/50 transition-colors active:scale-[0.98]"
-              >
-                <span className="w-8 h-8 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200/70 dark:border-zinc-700/60 flex items-center justify-center shrink-0 shadow-2xs">
-                  {link.icon}
-                </span>
-                <span className="text-xs font-semibold text-zinc-800 dark:text-zinc-100 truncate">
-                  {link.name}
-                </span>
-              </a>
-            ))}
+            {NAV_LINKS.map((link) => {
+              const sectionId = link.href.slice(1);
+              const isActive = activeSection === sectionId;
+              return (
+                <a
+                  key={link.name}
+                  href={link.href}
+                  aria-current={isActive ? 'location' : undefined}
+                  onClick={() => setIsOpen(false)}
+                  className={`flex items-center gap-2.5 p-2.5 rounded-2xl border transition-colors active:scale-[0.98] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500 ${
+                    isActive
+                      ? 'bg-indigo-50/90 dark:bg-indigo-950/50 border-indigo-300/70 dark:border-indigo-700/60'
+                      : 'bg-zinc-100/75 dark:bg-zinc-800/50 hover:bg-indigo-50/90 dark:hover:bg-indigo-950/40 border-zinc-200/60 dark:border-zinc-800/70 hover:border-indigo-300/60 dark:hover:border-indigo-700/50'
+                  }`}
+                >
+                  <span className="w-8 h-8 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200/70 dark:border-zinc-700/60 flex items-center justify-center shrink-0 shadow-2xs" aria-hidden="true">
+                    {link.icon}
+                  </span>
+                  <span
+                    className={`text-xs font-semibold truncate ${
+                      isActive
+                        ? 'text-indigo-700 dark:text-indigo-300'
+                        : 'text-zinc-800 dark:text-zinc-100'
+                    }`}
+                  >
+                    {link.name}
+                  </span>
+                </a>
+              );
+            })}
           </div>
 
           {/* Bottom Full-Width CTA Pill inside Bento Card */}
           <a
             href="#contact"
+            aria-current={activeSection === 'contact' ? 'location' : undefined}
             onClick={() => setIsOpen(false)}
-            className="mt-2.5 w-full py-2.5 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors active:scale-[0.99]"
+            className="mt-2.5 w-full py-2.5 px-4 rounded-2xl bg-zinc-900 hover:bg-zinc-800 dark:bg-zinc-50 dark:hover:bg-zinc-200 text-white dark:text-zinc-900 text-xs font-semibold flex items-center justify-center gap-2 shadow-xs transition-colors active:scale-[0.99] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
             <span>Get in Touch</span>
-            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24">
+            <svg className="w-3.5 h-3.5" fill="none" stroke="currentColor" strokeWidth={2.2} viewBox="0 0 24 24" aria-hidden="true">
               <path strokeLinecap="round" strokeLinejoin="round" d="M13.5 4.5L21 12m0 0l-7.5 7.5M21 12H3" />
             </svg>
           </a>
-        </div>
+        </nav>
       </header>
     </>
   );

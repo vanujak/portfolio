@@ -1,43 +1,30 @@
 "use client";
 
-import { useEffect } from "react";
+import Modal from "./Modal";
 
 export default function FooterLegalModal({ activeModal, onClose }) {
-  useEffect(() => {
-    if (!activeModal) return;
-    document.body.style.overflow = "hidden";
-    const handleKeyDown = (e) => {
-      if (e.key === "Escape") onClose();
-    };
-    window.addEventListener("keydown", handleKeyDown);
-    return () => {
-      document.body.style.overflow = "";
-      window.removeEventListener("keydown", handleKeyDown);
-    };
-  }, [activeModal, onClose]);
-
   if (!activeModal) return null;
 
   const title = activeModal === "privacy" ? "Privacy Policy" : "Terms of Use";
 
   return (
-    <div
-      role="dialog"
-      aria-modal="true"
-      aria-label={title}
-      className="fixed inset-0 z-50 bg-black/60 backdrop-blur-md flex items-center justify-center p-4 animate-fade-in"
+    <Modal
+      isOpen={Boolean(activeModal)}
+      onClose={onClose}
+      labelledBy="legal-modal-title"
+      panelClassName="max-w-lg h-full max-h-[85vh]"
     >
-      <div className="absolute inset-0" onClick={onClose} />
-
-      <div className="relative z-10 bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl flex flex-col h-full max-h-[85vh]">
         <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4 mb-5 flex-shrink-0">
-          <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-50">
+          <h3
+            id="legal-modal-title"
+            className="text-lg font-bold text-zinc-900 dark:text-zinc-50"
+          >
             {title}
           </h3>
           <button
             type="button"
             onClick={onClose}
-            className="text-zinc-400 hover:text-zinc-600 dark:hover:text-zinc-200 transition-colors cursor-pointer focus:outline-none"
+            className="p-1 rounded-full text-zinc-500 dark:text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
             aria-label="Close modal"
           >
             <svg
@@ -46,6 +33,7 @@ export default function FooterLegalModal({ activeModal, onClose }) {
               stroke="currentColor"
               strokeWidth={2}
               viewBox="0 0 24 24"
+              aria-hidden="true"
             >
               <path
                 strokeLinecap="round"
@@ -157,12 +145,11 @@ export default function FooterLegalModal({ activeModal, onClose }) {
           <button
             type="button"
             onClick={onClose}
-            className="px-6 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold text-sm transition-colors cursor-pointer focus:outline-none"
+            className="px-6 py-2.5 rounded-xl bg-zinc-100 hover:bg-zinc-200 dark:bg-zinc-900 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-bold text-sm transition-colors cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-indigo-500"
           >
             Close
           </button>
         </div>
-      </div>
-    </div>
+    </Modal>
   );
 }

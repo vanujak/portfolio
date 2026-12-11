@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import { createPortal } from "react-dom";
 import { Toaster } from "sileo";
 import "sileo/styles.css";
 
@@ -28,7 +29,9 @@ export default function ToastProvider() {
     getServerThemeSnapshot,
   );
 
-  return (
+  if (typeof document === "undefined") return null;
+
+  return createPortal(
     <Toaster
       position="bottom-center"
       theme={theme}
@@ -38,6 +41,7 @@ export default function ToastProvider() {
         duration: 6000,
         autopilot: { expand: 150, collapse: 5000 },
       }}
-    />
+    />,
+    document.body,
   );
 }

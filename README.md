@@ -1,92 +1,94 @@
-# 👨‍💻 DevOps & Cloud Engineering Portfolio
+# DevOps & Cloud Engineering Portfolio
 
-Welcome to the repository for my professional portfolio website! This site is designed to showcase my projects, technical stack, certifications, work history, and live coding stats in an interactive and premium user experience.
-
----
-
-## 🛠️ Technology Stack
-
-* **Framework**: [Next.js](https://nextjs.org/)
-* **Library**: [React 19](https://react.dev/)
-* **Styling**: [Tailwind CSS v4](https://tailwindcss.com/) (Modern CSS theme directives)
-* **Real-time Metrics**: Dynamic API client-side integrations with GitHub & LeetCode.
+Personal portfolio website for **Vanuja Karunaratne**, built with Next.js 16 (App Router), React 19, and Tailwind CSS v4. It showcases engineering experience, featured projects, verified certifications, live streamed GitHub/LeetCode metrics, and a hardened contact pipeline.
 
 ---
 
-## ✨ Features & Highlights
+## Tech Stack
 
-1. **🖥️ Interactive DevOps Terminal**: A fully functional command-line terminal widget located in the Hero section (visible on desktop). Visitors can execute commands like `help`, `about`, `skills`, `projects`, `contact`, and `secret` (for a fun easter egg!) directly in the browser shell.
-2. **📈 Live Coding Stats Cards**: Custom CORS-free XHR widgets that fetch live statistics client-side:
-   * **GitHub Dev Metrics**: Displays total commits, pull requests, contribution count, and primary programming languages.
-   * **LeetCode Algorithmic Stats**: Dynamically mirrors active solved progress bars (Easy, Medium, Hard), global rank, and streaks.
-3. **💼 Work Experience Timeline**: A clean, responsive professional timeline displaying my internship details (e.g. *DevOps Intern at SLT-MOBITEL PLC*) along with company logos and specific roles.
-4. **🎓 Certifications Vault**: A structured grid showing course certifications (Udemy, Coursera, etc.) with supporting links to either verify credentials online or download local PDFs.
-5. **🔒 Privacy Protections**: Encrypted contact interfaces (Telegram masked linking) to protect phone number details, alongside interactive Privacy Policy and Terms of Use modals built directly into the footer.
-6. **🌗 System Theme Sync**: A 3-way dropdown theme selector supporting Light Mode, Dark Mode (pitch-black layout), and a System Default setting that dynamically listens to operating system preferences.
-7. **🚀 Scroll to Top Widget**: A floating, glassmorphic scroll-to-top button that fades in automatically upon scrolling.
+* **Framework**: [Next.js 16](https://nextjs.org/) (App Router, Turbopack, ISR, Server Components)
+* **UI**: [React 19](https://react.dev/) & [Tailwind CSS v4](https://tailwindcss.com/)
+* **Notifications**: [Sileo](https://github.com/hiaaryan/sileo) morphing toasts (lazy-loaded on interaction)
+* **Email Delivery**: [Nodemailer](https://nodemailer.com/) via iCloud+ custom domain SMTP (`STARTTLS`)
 
 ---
 
-## 📂 Project Structure
+## Key Features
+
+1. **Interactive DevOps Terminal (Desktop) & Typographic Hero (Mobile)**
+   * Desktop hero dynamically loads an interactive terminal supporting `help`, `whoami`, `about`, `skills`, `projects`, `contact`, `open <section>`, `secret`, `clear`, `Tab` autocomplete, command history (`Up`/`Down`), `Ctrl+L`, and `Esc` blur.
+2. **Server-Streamed GitHub & LeetCode Metrics**
+   * Fetched server-side with 5-minute ISR caching (`src/lib/github.js`, `src/lib/leetcode.js`), streamed behind `<Suspense>` boundaries, and refreshed on viewport entry via `/api/github` and `/api/leetcode`.
+   * Includes an interactive 36-week GitHub contribution heatmap (hover, touch tap, and arrow-key accessible) and multi-segment LeetCode donut chart.
+3. **Floating Pill Navigation & Instant Theme Toggle**
+   * Scroll-shrinking glass navbar with active-section scrollspy, 2×3 mobile bento drawer, and a single-click light/dark toggle with FOUC-free head initialization.
+4. **Hardened Contact Form (`/api/contact`)**
+   * Origin allowlisting, sliding-window rate limiting, honeypot field, form-load timing check, strict payload validation, HTML escaping, decoupled admin/auto-reply delivery, and backscatter-safe auto-replies.
+5. **SEO, Security & Accessibility**
+   * `metadataBase`, canonical tags, OpenGraph/Twitter cards, `Person` + `WebSite` JSON-LD, `robots.txt`, `sitemap.xml`, `manifest.webmanifest`, generated `apple-icon`, custom `not-found` and `error` boundaries, and HTTP security headers + CSP in `next.config.mjs`.
+   * Skip-to-content link, portaled focus-trapped modals, `prefers-reduced-motion` support, and WCAG AA contrast.
+
+---
+
+## Project Structure
 
 ```text
 portfolio/
-├── public/              # Static media assets (PDF CV, screenshots, logos)
-│   ├── certificates/    # Certified credentials PDFs
-│   ├── experience/      # Company logos (e.g., slt.webp)
-│   └── projects/        # Featured screenshots (e.g., easycase.webp)
+├── public/                    # Static assets (profile photo, project images, certificates, PDFs)
 └── src/
-    ├── app/             # Next.js App Router root layout & global styling
-    └── components/      # UI Modular Components
-        ├── Header.js    # Theme selector popover and responsive nav menu
-        ├── Hero.js      # Terminal CLI wrapper and CV downloader
-        ├── About.js     # Biography modals (DevOps, Education, Journey)
-        ├── Experience.js# Timeline list with company logo fallbacks
-        ├── Projects.js  # Grid cards and Unavailable Demo modals
-        ├── CodingStats.js# GitHub and LeetCode XHR API widgets
-        ├── Skills.js    # 2-column vector logo badges grid
-        ├── Contact.js   # Masqueraded secure contact forms
-        └── Footer.js    # Privacy Policy & Terms popups
+    ├── app/
+    │   ├── api/               # /api/contact, /api/github, /api/leetcode route handlers
+    │   ├── apple-icon.js      # Generated 180x180 Apple touch icon
+    │   ├── error.js           # Custom runtime error boundary
+    │   ├── globals.css        # Tailwind v4 theme, dot grid, scrollbars, reduced-motion
+    │   ├── icon.svg           # SVG site icon
+    │   ├── layout.js          # Root layout, fonts, metadata, viewport, JSON-LD
+    │   ├── manifest.js        # Web app manifest
+    │   ├── not-found.js       # Custom terminal-styled 404 page
+    │   ├── page.js            # Main ISR page with Suspense streaming
+    │   ├── robots.js          # Robots directives
+    │   └── sitemap.js         # XML sitemap
+    ├── components/
+    │   ├── modals/            # Shared Modal portal primitive + About, Legal, OfflineDemo modals
+    │   └── *.js               # Header, Hero, About, Experience, Projects, Certificates, CodingStats, Skills, Contact, Footer
+    ├── data/
+    │   └── portfolio.js       # Single source of truth for profile, bio, social links, experience & skills
+    └── lib/                   # GitHub/LeetCode data fetchers, rate limiter, modal focus-trap hook
 ```
 
 ---
 
-## 🚀 Local Development Setup
-
-To run this portfolio website locally on your system, follow these steps:
+## Local Development
 
 ### Prerequisites
-Make sure you have [Node.js](https://nodejs.org/) installed (v18.0.0 or higher is recommended).
+* [Node.js](https://nodejs.org/) v20+ recommended
 
-### 1. Clone the repository
-```bash
-git clone https://github.com/vanujak/portfolio.git
-cd portfolio
-```
-
-### 2. Install dependencies
+### 1. Install dependencies
 ```bash
 npm install
 ```
 
-### 3. Start the development server
+### 2. Configure environment variables
+Copy `.env.example` to `.env.local` and fill in your credentials (only required if testing the contact form or authenticated GitHub GraphQL locally):
+```bash
+cp .env.example .env.local
+```
+
+### 3. Run the development server
 ```bash
 npm run dev
 ```
+Open [http://localhost:3000](http://localhost:3000) in your browser. `next.config.mjs` automatically allows local Wi-Fi IPv4 origins for mobile testing on the same network.
 
-Open [http://localhost:3000](http://localhost:3000) in your web browser to view the site. The development server supports hot-reloading (Turbopack) for instant code changes.
-
----
-
-## 🏗️ Building
-
-To compile the site:
+### 4. Lint & Production Build
 ```bash
+npm run lint
 npm run build
+npm run start
 ```
 
 ---
 
-## 📄 License
+## License
 
-This project is open-source and available under the [MIT License](https://opensource.org/licenses/MIT). You are free to fork, clone, or adapt this layout to design your own professional developer website.
+This project is open-source under the [MIT License](https://opensource.org/licenses/MIT).
