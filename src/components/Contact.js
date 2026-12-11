@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useEffect, useRef } from "react";
+import { useState, useEffect, useRef, useCallback } from "react";
 import dynamic from "next/dynamic";
 import { PROFILE, SOCIAL_LINKS } from "@/data/portfolio";
 
@@ -9,6 +9,7 @@ const LazyToastProvider = dynamic(() => import("./ToastProvider"), {
 });
 
 const CONTACT_EMAIL = PROFILE.email;
+const DEFAULT_TOAST_ID = "sileo-default";
 
 export default function Contact() {
   const socialLinks = SOCIAL_LINKS;
@@ -22,6 +23,55 @@ export default function Contact() {
   const [isSending, setIsSending] = useState(false);
   const [toastReady, setToastReady] = useState(false);
   const formLoadedAtRef = useRef(0);
+  const toastMountedRef = useRef(false);
+  const toastReadyResolversRef = useRef([]);
+  const dismissTimerRef = useRef(null);
+
+  const handleToastReady = useCallback(() => {
+    toastMountedRef.current = true;
+    const resolvers = toastReadyResolversRef.current;
+    toastReadyResolversRef.current = [];
+    for (const resolve of resolvers) {
+      resolve();
+    }
+  }, []);
+
+  const clearSafeDismissTimer = useCallback(() => {
+    if (dismissTimerRef.current) {
+      clearTimeout(dismissTimerRef.current);
+      dismissTimerRef.current = null;
+    }
+  }, []);
+
+  // Failsafe auto-dismiss so toasts never get stuck if Sileo's hover state misses mouseleave (e.g. touch taps)
+  const scheduleSafeDismiss = useCallback(
+    (sileo, toastId, durationMs) => {
+      clearSafeDismissTimer();
+      const targetId = toastId || DEFAULT_TOAST_ID;
+
+      const attemptDismiss = () => {
+        const canHover =
+          typeof window !== "undefined" &&
+          window.matchMedia("(hover: hover) and (pointer: fine)").matches;
+        const hoveredToast =
+          canHover && document.querySelector("[data-sileo-toast]:hover");
+
+        if (hoveredToast) {
+          dismissTimerRef.current = window.setTimeout(attemptDismiss, 750);
+          return;
+        }
+
+        dismissTimerRef.current = null;
+        sileo.dismiss(targetId);
+      };
+
+      dismissTimerRef.current = window.setTimeout(
+        attemptDismiss,
+        durationMs + 250,
+      );
+    },
+    [clearSafeDismissTimer],
+  );
 
   const ensureToastLoaded = () => {
     if (!toastReady) {
@@ -30,19 +80,24 @@ export default function Contact() {
   };
 
   const loadSileo = async () => {
-    const wasToastMounted = toastReady;
-    if (!wasToastMounted) {
+    if (!toastReady) {
       setToastReady(true);
     }
+
+    const waitForMount = toastMountedRef.current
+      ? Promise.resolve()
+      : new Promise((resolve) => {
+          toastReadyResolversRef.current.push(resolve);
+          // Safety fallback in case mount resolves before callback registration
+          window.setTimeout(resolve, 600);
+        });
+
     const [, { sileo }] = await Promise.all([
       import("./ToastProvider"),
       import("sileo"),
+      waitForMount,
     ]);
-    if (!wasToastMounted) {
-      await new Promise((resolve) =>
-        requestAnimationFrame(() => requestAnimationFrame(resolve)),
-      );
-    }
+
     return sileo;
   };
 
@@ -63,24 +118,33 @@ export default function Contact() {
       }
 
       const sileo = await loadSileo();
-      sileo.success({
+      const duration = 3200;
+      const id = sileo.success({
         title: `${label} copied`,
         description: `${value} copied to your clipboard.`,
-        duration: 3500,
+        duration,
+        autopilot: { expand: 120, collapse: 2300 },
       });
+      scheduleSafeDismiss(sileo, id, duration);
     } catch {
       const sileo = await loadSileo();
-      sileo.info({
+      const duration = 4200;
+      const id = sileo.info({
         title: label,
         description: `Reach me at ${value}`,
-        duration: 4500,
+        duration,
+        autopilot: { expand: 120, collapse: 3300 },
       });
+      scheduleSafeDismiss(sileo, id, duration);
     }
   };
 
   useEffect(() => {
     formLoadedAtRef.current = Date.now();
-  }, []);
+    return () => {
+      clearSafeDismissTimer();
+    };
+  }, [clearSafeDismissTimer]);
 
   const handleSubmit = async (e) => {
     e.preventDefault();
@@ -112,10 +176,12 @@ export default function Contact() {
       return res.json().catch(() => ({ success: true }));
     };
 
+    let sileoInstance = null;
     try {
-      const sileo = await loadSileo();
+      clearSafeDismissTimer();
+      sileoInstance = await loadSileo();
 
-      await sileo.promise(sendMessageRequest, {
+      await sileoInstance.promise(sendMessageRequest, {
         loading: {
           title: "Sending message",
           description: "Delivering your message to Vanuja...",
@@ -123,6 +189,8 @@ export default function Contact() {
         success: {
           title: "Message sent",
           description: "Thanks for reaching out! I'll get back to you soon.",
+          duration: 5000,
+          autopilot: { expand: 150, collapse: 4000 },
         },
         error: (err) => {
           if (err?.status === 429) {
@@ -131,6 +199,8 @@ export default function Contact() {
               description:
                 err.message ||
                 "Please wait a few minutes before sending another message.",
+              duration: 5000,
+              autopilot: { expand: 150, collapse: 4000 },
             };
           }
           if (err?.status === 400) {
@@ -139,26 +209,34 @@ export default function Contact() {
               description:
                 err.message ||
                 "Please review your name, email, and message and try again.",
+              duration: 5000,
+              autopilot: { expand: 150, collapse: 4000 },
             };
           }
           return {
             title: "Couldn't send message",
             description: "Something went wrong. You can email me directly instead.",
-            duration: 7500,
-            autopilot: { expand: 150, collapse: 6500 },
+            duration: 7000,
+            autopilot: { expand: 150, collapse: 6000 },
             button: {
               title: "Email hello@vanuja.com",
               onClick: () => {
-                window.location.href = "mailto:hello@vanuja.com";
+                window.location.href = `mailto:${CONTACT_EMAIL}`;
               },
             },
           };
         },
       });
 
+      scheduleSafeDismiss(sileoInstance, DEFAULT_TOAST_ID, 5000);
       setFormState({ name: "", email: "", message: "", website: "" });
       formLoadedAtRef.current = Date.now();
     } catch (error) {
+      if (sileoInstance) {
+        const errorDuration =
+          error?.status === 400 || error?.status === 429 ? 5000 : 7000;
+        scheduleSafeDismiss(sileoInstance, DEFAULT_TOAST_ID, errorDuration);
+      }
       if (!error?.status) {
         console.error("Form submission network error:", error);
       }
@@ -176,7 +254,7 @@ export default function Contact() {
 
   return (
     <section id="contact" className="cv-auto py-5 sm:py-14 lg:py-16 bg-transparent">
-      {toastReady && <LazyToastProvider />}
+      {toastReady && <LazyToastProvider onReady={handleToastReady} />}
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
         <div className="text-center max-w-2xl mx-auto mb-3.5 sm:mb-10">
           <span className="text-xs uppercase tracking-widest font-bold text-indigo-600 dark:text-indigo-400">
