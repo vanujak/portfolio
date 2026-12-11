@@ -18,20 +18,19 @@ export default function AppleIcon() {
           alignItems: "center",
           justifyContent: "center",
           background: "#18181b",
-          borderRadius: 36,
         }}
       >
         <svg
-          width="112"
-          height="112"
-          viewBox="0 0 32 32"
+          width="132"
+          height="132"
+          viewBox="0 0 48 48"
           fill="none"
           xmlns="http://www.w3.org/2000/svg"
         >
           <path
-            d="M7 10l6 6-6 6M16 22h9"
-            stroke="#6366f1"
-            strokeWidth="3"
+            d="M12.5 16L21.5 24L12.5 32M24.5 32H35.5"
+            stroke="#818cf8"
+            strokeWidth="4.2"
             strokeLinecap="round"
             strokeLinejoin="round"
           />

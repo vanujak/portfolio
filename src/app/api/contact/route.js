@@ -1,5 +1,6 @@
 import { NextResponse } from "next/server";
 import nodemailer from "nodemailer";
+import { SITE } from "@/data/portfolio";
 import {
   checkRateLimit,
   getClientIp,
@@ -22,9 +23,13 @@ const CRLF_REGEX = /[\r\n]/;
 const URL_LIKE_REGEX = /(https?:\/\/|www\.)/i;
 
 const DEFAULT_ALLOWED_ORIGINS = [
+  "https://vanuja.me",
+  "https://www.vanuja.me",
   "https://vanuja.com",
   "https://www.vanuja.com",
 ];
+
+const SITE_HOST = new URL(SITE.url).host;
 
 function getAllowedOrigins() {
   const origins = new Set(DEFAULT_ALLOWED_ORIGINS);
@@ -128,7 +133,7 @@ function getAutoReplyTemplate(safeGreetingName) {
 <p style="margin:0 0 16px;">Hi ${safeGreetingName},</p>
 <p style="margin:0 0 16px;">Thanks for reaching out through my website. I have received your message and will review it and get back to you as soon as I can.</p>
 <p style="margin:0 0 16px;">If you want to add anything else, feel free to reply directly to this email. If you didn&rsquo;t submit this inquiry, you can safely ignore this message.</p>
-<p style="margin:0;">Best regards,<br><strong>Vanuja Karunaratne</strong><br><a href="https://vanuja.com" style="color:#4f46e5;text-decoration:none;">vanuja.com</a></p>
+<p style="margin:0;">Best regards,<br><strong>Vanuja Karunaratne</strong><br><a href="${SITE.url}" style="color:#4f46e5;text-decoration:none;">${SITE_HOST}</a></p>
 </div>
 </body>
 </html>`;
@@ -358,7 +363,7 @@ export async function POST(request) {
         "",
         "Best regards,",
         "Vanuja Karunaratne",
-        "https://vanuja.com",
+        SITE.url,
       ].join("\n");
 
       try {

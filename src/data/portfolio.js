@@ -1,5 +1,15 @@
+const RAW_SITE_URL = process.env.NEXT_PUBLIC_SITE_URL?.trim();
+let resolvedSiteUrl = "https://vanuja.me";
+if (RAW_SITE_URL) {
+  try {
+    resolvedSiteUrl = new URL(RAW_SITE_URL).origin;
+  } catch {
+    // Fall back to default site URL
+  }
+}
+
 export const SITE = {
-  url: "https://vanuja.com",
+  url: resolvedSiteUrl,
   name: "Vanuja Karunaratne | Portfolio",
   shortName: "Vanuja",
   siteName: "Vanuja Karunaratne Portfolio",
